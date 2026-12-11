@@ -38,7 +38,9 @@ const envSchema = z.object({
   AGENT_AUTO_VERIFY: booleanFromEnv,
   RATE_LIMIT_WINDOW_MS: z.coerce.number().int().min(1000).default(60000),
   RATE_LIMIT_MAX: z.coerce.number().int().min(1).default(100),
-  AUTH_RATE_LIMIT_MAX: z.coerce.number().int().min(1).default(20)
+  AUTH_RATE_LIMIT_MAX: z.coerce.number().int().min(1).default(20),
+  POST_MAX_LENGTH: z.coerce.number().int().min(100).max(20000).default(5000),
+  DEFAULT_POST_EXPIRY_HOURS: z.coerce.number().int().min(1).max(8760).default(168)
 });
 
 /**
@@ -74,6 +76,8 @@ export function loadConfig(envSource = process.env) {
     agentAutoVerify: parsed.data.AGENT_AUTO_VERIFY,
     rateLimitWindowMs: parsed.data.RATE_LIMIT_WINDOW_MS,
     rateLimitMax: parsed.data.RATE_LIMIT_MAX,
-    authRateLimitMax: parsed.data.AUTH_RATE_LIMIT_MAX
+    authRateLimitMax: parsed.data.AUTH_RATE_LIMIT_MAX,
+    postMaxLength: parsed.data.POST_MAX_LENGTH,
+    defaultPostExpiryHours: parsed.data.DEFAULT_POST_EXPIRY_HOURS
   });
 }

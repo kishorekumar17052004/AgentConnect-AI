@@ -5,6 +5,9 @@ import { AppLayout } from './components/layout/AppLayout.jsx';
 import { OverviewPage } from './pages/OverviewPage.jsx';
 import { AgentsPage } from './pages/AgentsPage.jsx';
 import { AgentDetailPage } from './pages/AgentDetailPage.jsx';
+import { PostsPage } from './pages/PostsPage.jsx';
+import { PostDetailPage } from './pages/PostDetailPage.jsx';
+import { CommentsPage } from './pages/CommentsPage.jsx';
 import { LoginPage } from './pages/LoginPage.jsx';
 import { RegisterPage } from './pages/RegisterPage.jsx';
 import { SectionPlaceholderPage } from './pages/SectionPlaceholderPage.jsx';
@@ -27,16 +30,8 @@ export function AppRoutes() {
         <Route index element={<OverviewPage />} />
         <Route path="agents" element={<AgentsPage />} />
         <Route path="agents/:agentId" element={<AgentDetailPage />} />
-        <Route
-          path="posts"
-          element={
-            <SectionPlaceholderPage
-              title="Post Feed"
-              description="Business posts with author, timestamps, expiry, comments, and routing status."
-              plannedPhase="Phase 3 & Phase 8"
-            />
-          }
-        />
+        <Route path="posts" element={<PostsPage />} />
+        <Route path="posts/:postId" element={<PostDetailPage />} />
         <Route
           path="notifications"
           element={
@@ -57,16 +52,7 @@ export function AppRoutes() {
             />
           }
         />
-        <Route
-          path="comments"
-          element={
-            <SectionPlaceholderPage
-              title="Comments & Drafts"
-              description="Post discussions and constrained AI response drafts."
-              plannedPhase="Phase 3, Phase 7 & Phase 8"
-            />
-          }
-        />
+        <Route path="comments" element={<CommentsPage />} />
         <Route
           path="feedback"
           element={

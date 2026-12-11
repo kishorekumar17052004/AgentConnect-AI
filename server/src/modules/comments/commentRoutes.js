@@ -1,0 +1,80 @@
+import { Router } from 'express';
+import { validateRequest } from '../../shared/middleware/validate.js';
+import {
+  createCommentSchema,
+  createResponseDraftSchema,
+  listPostCommentsSchema,
+  listRecentCommentsSchema
+} from './commentValidation.js';
+import { createCommentService } from './commentService.js';
+
+export function createCommentRouter(config, { authenticateJwtOrAgent }, deps = {}) {
+  const router = Router();
+  const commentService = createCommentService(config, deps);
+
+  router.get(
+    '/comments',
+    authenticateJwtOrAgent,
+    validateRequest(listRecentCommentsSchema),
+    async (req, res, next) => {
+      try {
+        const result = await commentService.listRecentComments(
+          req.validatedQuery || req.query
+        );
+        res.status(200).json(result);
+      } catch (err) {
+        next(err);
+      }
+    }
+  );
+
+  router.get(
+    '/posts/:postId/comments',
+    authenticateJwtOrAgent,
+    validateRequest(listPostCommentsSchema),
+    async (req, res, next) => {
+      try {
+        const result = await commentService.listCommentsForPost(
+          req.params.postId,
+          req.validatedQuery || req.query
+        );
+        res.status(200).json(result);
+      } catch (err) {
+        next(err);
+      }
+    }
+  );
+
+  router.post(
+    '/posts/:postId/comments',
+    authenticateJwtOrAgent,
+    validateRequest(createCommentSchema),
+    async (req, res, next) => {
+      try {
+        const result = await commentService.createComment(req.params.postId, req);
+        res.status(201).json(result);
+      } catch (err) {
+        next(err);
+      }
+    }
+  );
+
+  router.post(
+    '/posts/:postId/response-drafts',
+    authenticateJwtOrAgent,
+    validateRequest(createResponseDraftSchema),
+    async (req, res, next) => {
+      try {
+        const result = await commentService.generateResponseDraft(
+          req.params.postId,
+          req
+        );
+        res.status(200).json(result);
+      } catch (err) {
+        next(err);
+      }
+    }
+  );
+
+  return router;
+}

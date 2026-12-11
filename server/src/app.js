@@ -10,6 +10,8 @@ import { createAuthMiddleware } from './shared/middleware/authenticate.js';
 import { createHealthRouter } from './routes/healthRoutes.js';
 import { createAuthRouter } from './modules/auth/authRoutes.js';
 import { createAgentRouter } from './modules/agents/agentRoutes.js';
+import { createPostRouter } from './modules/posts/postRoutes.js';
+import { createCommentRouter } from './modules/comments/commentRoutes.js';
 
 /**
  * Create and configure the Express application without binding a network port.
@@ -44,6 +46,8 @@ export function createApp(config, deps = {}) {
   app.use('/api/v1', createHealthRouter(config));
   app.use('/api/v1/auth', createAuthRouter(config, { ...authMiddleware, authLimiter }));
   app.use('/api/v1/agents', createAgentRouter(config, authMiddleware));
+  app.use('/api/v1/posts', createPostRouter(config, authMiddleware, deps));
+  app.use('/api/v1', createCommentRouter(config, authMiddleware, deps));
 
   app.use(notFoundHandler);
   app.use(createErrorHandler(logger));

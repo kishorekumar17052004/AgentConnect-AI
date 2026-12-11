@@ -37,6 +37,36 @@ const STATUS_MAP = {
     label: 'Rejected',
     classes: 'border-danger/30 bg-red-50 text-danger',
     icon: XCircle
+  },
+  published: {
+    label: 'Published',
+    classes: 'border-success/30 bg-emerald-50 text-success',
+    icon: CheckCircle2
+  },
+  withdrawn: {
+    label: 'Withdrawn',
+    classes: 'border-border bg-slate-100 text-slate-700',
+    icon: PauseCircle
+  },
+  expired: {
+    label: 'Expired',
+    classes: 'border-warning/30 bg-amber-50 text-warning',
+    icon: Clock
+  },
+  completed: {
+    label: 'Completed',
+    classes: 'border-success/30 bg-emerald-50 text-success',
+    icon: CheckCircle2
+  },
+  processing: {
+    label: 'Processing',
+    classes: 'border-primary/30 bg-blue-50 text-primary',
+    icon: Clock
+  },
+  failed: {
+    label: 'Failed',
+    classes: 'border-danger/30 bg-red-50 text-danger',
+    icon: XCircle
   }
 };
 

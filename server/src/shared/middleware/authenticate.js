@@ -114,5 +114,23 @@ export function createAuthMiddleware(config) {
     }
   };
 
-  return { authenticateJwt, requireRoles, authenticateAgent };
+  /**
+   * Accept either an Agent API credential (`X-Agent-Key` / `Bearer agk_...`)
+   * or a Dashboard User JWT (`Bearer <jwt>`).
+   */
+  const authenticateJwtOrAgent = (req, res, next) => {
+    const headerKey = req.get('x-agent-key');
+    const authHeader = req.get('authorization') || '';
+    if (headerKey || authHeader.startsWith('Bearer agk_')) {
+      return authenticateAgent(req, res, next);
+    }
+    return authenticateJwt(req, res, next);
+  };
+
+  return {
+    authenticateJwt,
+    requireRoles,
+    authenticateAgent,
+    authenticateJwtOrAgent
+  };
 }

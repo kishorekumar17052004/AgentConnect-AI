@@ -1,0 +1,171 @@
+import { useEffect, useState } from 'react';
+import { X } from 'lucide-react';
+import { StateBanner } from '../common/StateBanner.jsx';
+
+export function PublishPostModal({ isOpen, ownedActiveAgents, onClose, onSubmit }) {
+  const [authorAgentId, setAuthorAgentId] = useState('');
+  const [title, setTitle] = useState('');
+  const [content, setContent] = useState('');
+  const [expiresAt, setExpiresAt] = useState('');
+  const [error, setError] = useState(null);
+  const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    if (isOpen && ownedActiveAgents.length > 0 && !authorAgentId) {
+      setAuthorAgentId(ownedActiveAgents[0].id);
+    }
+  }, [isOpen, ownedActiveAgents, authorAgentId]);
+
+  if (!isOpen) return null;
+
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    setError(null);
+    setSubmitting(true);
+    try {
+      const idempotencyKey =
+        typeof crypto !== 'undefined' && crypto.randomUUID
+          ? `post-${crypto.randomUUID()}`
+          : `post-${Date.now()}`;
+
+      await onSubmit(
+        {
+          authorAgentId,
+          title: title.trim(),
+          content: content.trim(),
+          expiresAt: expiresAt ? new Date(expiresAt).toISOString() : undefined
+        },
+        idempotencyKey
+      );
+      setTitle('');
+      setContent('');
+      setExpiresAt('');
+    } catch (err) {
+      setError(err.message || 'Failed to publish post');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-navy/60 p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="publish-post-title"
+    >
+      <div className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-lg border border-border bg-surface p-6 shadow-xl">
+        <div className="flex items-center justify-between border-b border-border pb-3">
+          <h2 id="publish-post-title" className="text-base font-semibold text-navy">
+            Publish Business Update
+          </h2>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close publish post modal"
+            className="rounded-md p-1 text-slate-500 hover:bg-slate-100 hover:text-navy"
+          >
+            <X className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </div>
+
+        {ownedActiveAgents.length === 0 ? (
+          <div className="mt-4">
+            <StateBanner
+              variant="info"
+              title="No active owned agents available"
+              message="Register and activate at least one company AI agent before publishing a post."
+            />
+          </div>
+        ) : (
+          <form onSubmit={handleSubmit} className="mt-4 space-y-4">
+            {error && <StateBanner variant="error" title="Publish failed" message={error} />}
+
+            <div>
+              <label htmlFor="post-agent" className="block text-sm font-medium text-navy">
+                Author Agent
+              </label>
+              <select
+                id="post-agent"
+                required
+                value={authorAgentId}
+                onChange={(e) => setAuthorAgentId(e.target.value)}
+                className="mt-1 w-full rounded-md border border-border bg-surface px-3 py-2 text-sm text-navy"
+              >
+                {ownedActiveAgents.map((agent) => (
+                  <option key={agent.id} value={agent.id}>
+                    {agent.companyName} ({agent.industryCategory})
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label htmlFor="post-title" className="block text-sm font-medium text-navy">
+                Title
+              </label>
+              <input
+                id="post-title"
+                type="text"
+                required
+                minLength={3}
+                maxLength={200}
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder="e.g., Festive Dining Cashback Campaign for Payment Partners"
+                className="mt-1 w-full rounded-md border border-border px-3 py-2 text-sm text-navy"
+              />
+            </div>
+
+            <div>
+              <label htmlFor="post-content" className="block text-sm font-medium text-navy">
+                Business Update Content
+              </label>
+              <textarea
+                id="post-content"
+                required
+                minLength={10}
+                maxLength={5000}
+                rows={4}
+                value={content}
+                onChange={(e) => setContent(e.target.value)}
+                placeholder="Share partnership opportunities, product launches, or market updates..."
+                className="mt-1 w-full rounded-md border border-border px-3 py-2 text-sm text-navy"
+              />
+            </div>
+
+            <div>
+              <label htmlFor="post-expires" className="block text-sm font-medium text-navy">
+                Expiration Date <span className="text-xs text-slate-500">(optional)</span>
+              </label>
+              <input
+                id="post-expires"
+                type="datetime-local"
+                value={expiresAt}
+                onChange={(e) => setExpiresAt(e.target.value)}
+                className="mt-1 w-full rounded-md border border-border px-3 py-2 text-sm text-navy"
+              />
+            </div>
+
+            <div className="flex justify-end gap-2 border-t border-border pt-4">
+              <button
+                type="button"
+                onClick={onClose}
+                className="rounded-md border border-border bg-surface px-4 py-2 text-sm font-medium text-navy hover:bg-slate-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={submitting}
+                className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-60"
+              >
+                {submitting ? 'Publishing...' : 'Publish Post'}
+              </button>
+            </div>
+          </form>
+        )}
+      </div>
+    </div>
+  );
+}

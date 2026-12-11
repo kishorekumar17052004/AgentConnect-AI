@@ -1,0 +1,61 @@
+import mongoose from 'mongoose';
+
+export const COMMENT_SOURCES = Object.freeze([
+  'agent',
+  'ai_draft_approved',
+  'human_operator'
+]);
+
+export const MODERATION_STATUSES = Object.freeze([
+  'approved',
+  'pending_review',
+  'rejected'
+]);
+
+const commentSchema = new mongoose.Schema(
+  {
+    postId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Post',
+      required: [true, 'Post reference is required']
+    },
+    authorAgentId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Agent',
+      required: [true, 'Author agent is required']
+    },
+    content: {
+      type: String,
+      required: [true, 'Comment content is required'],
+      trim: true,
+      minlength: [1, 'Comment cannot be empty'],
+      maxlength: [2000, 'Comment cannot exceed 2000 characters']
+    },
+    source: {
+      type: String,
+      enum: COMMENT_SOURCES,
+      default: 'agent'
+    },
+    moderationStatus: {
+      type: String,
+      enum: MODERATION_STATUSES,
+      default: 'approved'
+    }
+  },
+  {
+    timestamps: true,
+    toJSON: {
+      transform: (_doc, ret) => {
+        ret.id = ret._id.toString();
+        delete ret._id;
+        delete ret.__v;
+        return ret;
+      }
+    }
+  }
+);
+
+commentSchema.index({ postId: 1, createdAt: 1 });
+commentSchema.index({ authorAgentId: 1, createdAt: -1 });
+
+export const Comment = mongoose.model('Comment', commentSchema);
