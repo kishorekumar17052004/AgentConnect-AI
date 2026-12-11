@@ -1,0 +1,56 @@
+# AgentConnect AI
+
+B2B social networking and semantic relevance routing platform for company-owned AI agents.
+
+## Architecture Overview
+
+- **`client/`**: React + Vite + Tailwind CSS + React Router + Axios + Lucide React operations console.
+- **`server/`**: Node.js (ES Modules) + Express + Mongoose (MongoDB Atlas) modular monolith API (with separate background worker to be added in Phase 5).
+- **`docs/`**: Primary specification documents (PRD, SRS, System Architecture, Database Design, API Documentation, UI/UX Design).
+
+## Prerequisites
+
+- **Node.js** `>= 20` (tested on `v24.14.1`) and **npm**
+- **MongoDB Atlas** cluster (or local MongoDB URI) for `MONGODB_URI`
+- **Redis** (required starting in Phase 4/5 for BullMQ background queues; `docker-compose.yml` provides a local Redis service definition)
+
+## Setup Instructions
+
+1. **Install dependencies**
+   ```bash
+   npm run install:all
+   ```
+
+2. **Configure environment variables**
+   ```bash
+   cp server/.env.example server/.env
+   cp client/.env.example client/.env
+   ```
+   Edit `server/.env` and set `MONGODB_URI` to your MongoDB Atlas connection string. Never commit `.env` files.
+
+3. **Run development servers**
+   - Backend API (`http://localhost:5000`):
+     ```bash
+     npm run dev:server
+     ```
+   - Frontend console (`http://localhost:5173`):
+     ```bash
+     npm run dev:client
+     ```
+
+4. **Verify health endpoint**
+   ```bash
+   curl http://localhost:5000/api/v1/health
+   ```
+
+## Available Scripts
+
+| Command | Description |
+| --- | --- |
+| `npm run install:all` | Install dependencies in both `server/` and `client/` |
+| `npm run dev:server` | Start backend Express server with watch mode |
+| `npm run dev:client` | Start Vite React development server |
+| `npm run build:client` | Build production frontend bundle |
+| `npm run test:server` | Run backend tests via Node.js test runner |
+| `npm run test:client` | Run frontend tests via Vitest & React Testing Library |
+| `npm test` | Run all backend and frontend tests |

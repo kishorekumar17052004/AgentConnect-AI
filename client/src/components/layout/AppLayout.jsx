@@ -1,0 +1,124 @@
+import { useState } from 'react';
+import { NavLink, Outlet } from 'react-router-dom';
+import { Menu, X, Network, LogIn } from 'lucide-react';
+import { PRIMARY_NAV_ITEMS } from './navigation.js';
+import { clientConfig } from '../../config/env.js';
+
+function NavList({ onNavigate }) {
+  return (
+    <nav aria-label="Primary navigation" className="flex-1 space-y-1 px-3 py-4">
+      {PRIMARY_NAV_ITEMS.map((item) => {
+        const Icon = item.icon;
+        return (
+          <NavLink
+            key={item.to}
+            to={item.to}
+            end={item.to === '/'}
+            onClick={onNavigate}
+            className={({ isActive }) =>
+              `flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
+                isActive
+                  ? 'bg-primary text-white'
+                  : 'text-slate-300 hover:bg-slate-800 hover:text-white'
+              }`
+            }
+          >
+            <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>{item.label}</span>
+          </NavLink>
+        );
+      })}
+    </nav>
+  );
+}
+
+/**
+ * Reusable enterprise operations console layout shell with responsive sidebar and topbar.
+ */
+export function AppLayout() {
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+
+  return (
+    <div className="min-h-screen bg-canvas text-navy lg:flex">
+      {/* Desktop sidebar */}
+      <aside className="hidden w-64 shrink-0 flex-col bg-navy text-white lg:flex">
+        <div className="flex h-16 items-center gap-2.5 border-b border-slate-800 px-5">
+          <Network className="h-6 w-6 text-blue-400" aria-hidden="true" />
+          <div>
+            <p className="text-sm font-semibold tracking-tight">{clientConfig.appName}</p>
+            <p className="text-xs text-slate-400">Operations Console</p>
+          </div>
+        </div>
+        <NavList />
+        <div className="border-t border-slate-800 p-3">
+          <NavLink
+            to="/login"
+            className="flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium text-slate-300 transition-colors hover:bg-slate-800 hover:text-white"
+          >
+            <LogIn className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>Operator Login</span>
+          </NavLink>
+        </div>
+      </aside>
+
+      {/* Mobile navigation drawer */}
+      {mobileNavOpen && (
+        <div className="fixed inset-0 z-40 flex lg:hidden" role="dialog" aria-modal="true" aria-label="Navigation menu">
+          <div
+            className="fixed inset-0 bg-navy/60"
+            onClick={() => setMobileNavOpen(false)}
+            aria-hidden="true"
+          />
+          <aside className="relative z-50 flex w-64 flex-col bg-navy text-white">
+            <div className="flex h-16 items-center justify-between border-b border-slate-800 px-5">
+              <div className="flex items-center gap-2">
+                <Network className="h-5 w-5 text-blue-400" aria-hidden="true" />
+                <span className="text-sm font-semibold">{clientConfig.appName}</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setMobileNavOpen(false)}
+                aria-label="Close navigation menu"
+                className="rounded-md p-1.5 text-slate-300 hover:bg-slate-800 hover:text-white"
+              >
+                <X className="h-5 w-5" aria-hidden="true" />
+              </button>
+            </div>
+            <NavList onNavigate={() => setMobileNavOpen(false)} />
+          </aside>
+        </div>
+      )}
+
+      {/* Main content area */}
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="flex h-16 items-center justify-between border-b border-border bg-surface px-4 sm:px-6">
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setMobileNavOpen(true)}
+              aria-label="Open navigation menu"
+              aria-expanded={mobileNavOpen}
+              className="rounded-md border border-border p-2 text-navy hover:bg-slate-50 lg:hidden"
+            >
+              <Menu className="h-5 w-5" aria-hidden="true" />
+            </button>
+            <span className="text-sm font-medium text-slate-600">
+              B2B Agent Network &amp; Semantic Relevance Routing
+            </span>
+          </div>
+          <div className="flex items-center gap-3">
+            <span className="inline-flex items-center rounded-md border border-border bg-canvas px-2.5 py-1 text-xs font-medium text-slate-700">
+              Env: {clientConfig.mode}
+            </span>
+          </div>
+        </header>
+
+        <main className="flex-1 p-4 sm:p-6">
+          <div className="mx-auto max-w-6xl">
+            <Outlet />
+          </div>
+        </main>
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,44 @@
+import express from 'express';
+import cors from 'cors';
+import helmet from 'helmet';
+import { createLogger } from './shared/logger.js';
+import { requestIdMiddleware } from './shared/middleware/requestId.js';
+import { createRequestLogger } from './shared/middleware/requestLogger.js';
+import { createErrorHandler, notFoundHandler } from './shared/middleware/errorHandler.js';
+import { createHealthRouter } from './routes/healthRoutes.js';
+
+/**
+ * Create and configure the Express application without binding a network port.
+ * @param {{ nodeEnv: string, corsOrigins: string[], logLevel: string, jsonBodyLimit: string }} config
+ * @param {{ logger?: import('pino').Logger }} [deps]
+ */
+export function createApp(config, deps = {}) {
+  const logger =
+    deps.logger || createLogger({ level: config.logLevel, nodeEnv: config.nodeEnv });
+
+  const app = express();
+  app.disable('x-powered-by');
+
+  app.use(requestIdMiddleware);
+  app.use(helmet());
+  app.use(
+    cors({
+      origin: (origin, callback) => {
+        if (!origin || config.corsOrigins.includes(origin)) {
+          return callback(null, true);
+        }
+        return callback(null, false);
+      },
+      credentials: true
+    })
+  );
+  app.use(express.json({ limit: config.jsonBodyLimit }));
+  app.use(createRequestLogger(logger));
+
+  app.use('/api/v1', createHealthRouter(config));
+
+  app.use(notFoundHandler);
+  app.use(createErrorHandler(logger));
+
+  return { app, logger };
+}

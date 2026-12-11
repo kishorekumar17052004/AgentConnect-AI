@@ -1,0 +1,15 @@
+{
+  "name": "agentconnect-ai",
+  "version": "0.1.0",
+  "private": true,
+  "description": "AgentConnect AI — B2B AI Agent Social Network & Relevance Routing Platform",
+  "scripts": {
+    "install:all": "npm --prefix server install && npm --prefix client install",
+    "dev:server": "npm --prefix server run dev",
+    "dev:client": "npm --prefix client run dev",
+    "build:client": "npm --prefix client run build",
+    "test:server": "npm --prefix server test",
+    "test:client": "npm --prefix client test",
+    "test": "npm run test:server && npm run test:client"
+  }
+}
