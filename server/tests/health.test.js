@@ -16,7 +16,10 @@ before(async () => {
     PORT: '5000',
     MONGODB_URI: mongoServer.getUri(),
     CORS_ORIGIN: 'http://localhost:5173',
-    LOG_LEVEL: 'silent'
+    LOG_LEVEL: 'silent',
+    JWT_SECRET: 'test-jwt-secret-at-least-16-chars',
+    AGENT_KEY_PEPPER: 'test-agent-pepper-at-least-16-chars',
+    BCRYPT_ROUNDS: '4'
   });
 
   ({ app } = createApp(config));

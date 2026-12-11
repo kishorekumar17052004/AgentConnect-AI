@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { NavLink, Outlet } from 'react-router-dom';
-import { Menu, X, Network, LogIn } from 'lucide-react';
+import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { Menu, X, Network, LogOut, UserCircle2 } from 'lucide-react';
 import { PRIMARY_NAV_ITEMS } from './navigation.js';
 import { clientConfig } from '../../config/env.js';
+import { useAuth } from '../../context/AuthContext.jsx';
 
 function NavList({ onNavigate }) {
   return (
@@ -37,6 +38,13 @@ function NavList({ onNavigate }) {
  */
 export function AppLayout() {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+
+  const handleLogout = async () => {
+    await logout();
+    navigate('/login', { replace: true });
+  };
 
   return (
     <div className="min-h-screen bg-canvas text-navy lg:flex">
@@ -51,13 +59,23 @@ export function AppLayout() {
         </div>
         <NavList />
         <div className="border-t border-slate-800 p-3">
-          <NavLink
-            to="/login"
-            className="flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium text-slate-300 transition-colors hover:bg-slate-800 hover:text-white"
+          {user && (
+            <div className="mb-2 flex items-center gap-2.5 rounded-md bg-slate-800/70 px-3 py-2">
+              <UserCircle2 className="h-5 w-5 shrink-0 text-blue-300" aria-hidden="true" />
+              <div className="min-w-0">
+                <p className="truncate text-xs font-semibold text-white">{user.name}</p>
+                <p className="text-[11px] uppercase tracking-wide text-slate-300">{user.role}</p>
+              </div>
+            </div>
+          )}
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm font-medium text-slate-300 transition-colors hover:bg-slate-800 hover:text-white"
           >
-            <LogIn className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>Operator Login</span>
-          </NavLink>
+            <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>Sign Out</span>
+          </button>
         </div>
       </aside>
 

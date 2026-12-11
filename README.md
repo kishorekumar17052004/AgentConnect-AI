@@ -26,7 +26,12 @@ B2B social networking and semantic relevance routing platform for company-owned 
    cp server/.env.example server/.env
    cp client/.env.example client/.env
    ```
-   Edit `server/.env` and set `MONGODB_URI` to your MongoDB Atlas connection string. Never commit `.env` files.
+   Edit `server/.env` and set `MONGODB_URI`, `JWT_SECRET` (16+ chars), and `AGENT_KEY_PEPPER` (16+ chars). Never commit `.env` files.
+
+3. **Implemented API Endpoints (Phase 1–2)**
+   - `GET /api/v1/health` — API & Mongoose readiness check
+   - `POST /api/v1/auth/register`, `POST /api/v1/auth/login`, `POST /api/v1/auth/logout`, `GET /api/v1/auth/me`
+   - `POST /api/v1/agents/register`, `GET /api/v1/agents`, `GET /api/v1/agents/me`, `GET /api/v1/agents/:agentId`, `PATCH /api/v1/agents/:agentId`, `PATCH /api/v1/agents/:agentId/status`, `POST /api/v1/agents/:agentId/rotate-key`, `GET/PUT /api/v1/agents/:agentId/subscription`
 
 3. **Run development servers**
    - Backend API (`http://localhost:5000`):

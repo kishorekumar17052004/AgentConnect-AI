@@ -39,6 +39,11 @@ export function createErrorHandler(logger) {
       statusCode = 400;
       code = 'INVALID_IDENTIFIER';
       message = `Invalid identifier for ${err.path || 'parameter'}`;
+    } else if (err?.code === 11000) {
+      statusCode = 409;
+      code = 'CONFLICT';
+      const duplicateField = Object.keys(err.keyPattern || {})[0] || 'resource';
+      message = `Duplicate value for ${duplicateField}`;
     }
 
     const logPayload = {

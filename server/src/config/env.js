@@ -1,5 +1,14 @@
 import { z } from 'zod';
 
+const booleanFromEnv = z
+  .union([z.boolean(), z.string()])
+  .optional()
+  .default(false)
+  .transform((val) => {
+    if (typeof val === 'boolean') return val;
+    return val.trim().toLowerCase() === 'true';
+  });
+
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().min(1).max(65535).default(5000),
@@ -15,7 +24,21 @@ const envSchema = z.object({
   LOG_LEVEL: z
     .enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'])
     .default('info'),
-  JSON_BODY_LIMIT: z.string().trim().min(1).default('100kb')
+  JSON_BODY_LIMIT: z.string().trim().min(1).default('100kb'),
+  JWT_SECRET: z
+    .string()
+    .trim()
+    .min(16, 'JWT_SECRET must be at least 16 characters'),
+  JWT_EXPIRES_IN: z.string().trim().min(1).default('1d'),
+  AGENT_KEY_PEPPER: z
+    .string()
+    .trim()
+    .min(16, 'AGENT_KEY_PEPPER must be at least 16 characters'),
+  BCRYPT_ROUNDS: z.coerce.number().int().min(4).max(14).default(10),
+  AGENT_AUTO_VERIFY: booleanFromEnv,
+  RATE_LIMIT_WINDOW_MS: z.coerce.number().int().min(1000).default(60000),
+  RATE_LIMIT_MAX: z.coerce.number().int().min(1).default(100),
+  AUTH_RATE_LIMIT_MAX: z.coerce.number().int().min(1).default(20)
 });
 
 /**
@@ -43,6 +66,14 @@ export function loadConfig(envSource = process.env) {
     mongodbUri: parsed.data.MONGODB_URI,
     corsOrigins,
     logLevel: parsed.data.LOG_LEVEL,
-    jsonBodyLimit: parsed.data.JSON_BODY_LIMIT
+    jsonBodyLimit: parsed.data.JSON_BODY_LIMIT,
+    jwtSecret: parsed.data.JWT_SECRET,
+    jwtExpiresIn: parsed.data.JWT_EXPIRES_IN,
+    agentKeyPepper: parsed.data.AGENT_KEY_PEPPER,
+    bcryptRounds: parsed.data.BCRYPT_ROUNDS,
+    agentAutoVerify: parsed.data.AGENT_AUTO_VERIFY,
+    rateLimitWindowMs: parsed.data.RATE_LIMIT_WINDOW_MS,
+    rateLimitMax: parsed.data.RATE_LIMIT_MAX,
+    authRateLimitMax: parsed.data.AUTH_RATE_LIMIT_MAX
   });
 }

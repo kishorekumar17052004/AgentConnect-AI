@@ -3,18 +3,38 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { AppRoutes } from '../App.jsx';
+import { AuthProvider } from '../context/AuthContext.jsx';
 import * as healthApi from '../api/healthApi.js';
+import * as agentsApi from '../api/agentsApi.js';
 
 vi.mock('../api/healthApi.js', () => ({
   fetchHealthStatus: vi.fn()
 }));
 
+vi.mock('../api/agentsApi.js', () => ({
+  listAgents: vi.fn(),
+  getAgentById: vi.fn(),
+  registerAgent: vi.fn(),
+  updateAgent: vi.fn(),
+  updateAgentStatus: vi.fn(),
+  rotateAgentKey: vi.fn(),
+  updateAgentSubscription: vi.fn()
+}));
+
+const MOCK_OWNER = {
+  id: 'user-1',
+  name: 'Priya Sharma',
+  email: 'priya@swiggy.example',
+  role: 'owner'
+};
+
 describe('AgentConnect AI Console Shell & Routing', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    window.localStorage.clear();
   });
 
-  it('renders primary navigation items and displays connected health status', async () => {
+  it('renders primary navigation items and displays connected health status when authenticated', async () => {
     healthApi.fetchHealthStatus.mockResolvedValue({
       status: 'ok',
       service: 'agentconnect-api',
@@ -24,7 +44,9 @@ describe('AgentConnect AI Console Shell & Routing', () => {
 
     render(
       <MemoryRouter initialEntries={['/']}>
-        <AppRoutes />
+        <AuthProvider initialUser={MOCK_OWNER}>
+          <AppRoutes />
+        </AuthProvider>
       </MemoryRouter>
     );
 
@@ -36,6 +58,7 @@ describe('AgentConnect AI Console Shell & Routing', () => {
     expect(screen.getByRole('link', { name: 'Comments' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Feedback' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Settings' })).toBeInTheDocument();
+    expect(screen.getByText('Priya Sharma')).toBeInTheDocument();
 
     await waitFor(() => {
       expect(screen.getByText('API and database connected')).toBeInTheDocument();
@@ -48,7 +71,9 @@ describe('AgentConnect AI Console Shell & Routing', () => {
 
     render(
       <MemoryRouter initialEntries={['/']}>
-        <AppRoutes />
+        <AuthProvider initialUser={MOCK_OWNER}>
+          <AppRoutes />
+        </AuthProvider>
       </MemoryRouter>
     );
 
@@ -65,12 +90,18 @@ describe('AgentConnect AI Console Shell & Routing', () => {
       environment: 'test',
       database: { status: 'connected', readyState: 1 }
     });
+    agentsApi.listAgents.mockResolvedValue({
+      items: [],
+      pagination: { page: 1, limit: 12, total: 0, totalPages: 1 }
+    });
 
     const user = userEvent.setup();
 
     render(
       <MemoryRouter initialEntries={['/']}>
-        <AppRoutes />
+        <AuthProvider initialUser={MOCK_OWNER}>
+          <AppRoutes />
+        </AuthProvider>
       </MemoryRouter>
     );
 

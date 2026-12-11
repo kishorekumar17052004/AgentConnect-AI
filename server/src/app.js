@@ -5,12 +5,14 @@ import { createLogger } from './shared/logger.js';
 import { requestIdMiddleware } from './shared/middleware/requestId.js';
 import { createRequestLogger } from './shared/middleware/requestLogger.js';
 import { createErrorHandler, notFoundHandler } from './shared/middleware/errorHandler.js';
+import { createRateLimiters } from './shared/middleware/rateLimiter.js';
+import { createAuthMiddleware } from './shared/middleware/authenticate.js';
 import { createHealthRouter } from './routes/healthRoutes.js';
+import { createAuthRouter } from './modules/auth/authRoutes.js';
+import { createAgentRouter } from './modules/agents/agentRoutes.js';
 
 /**
  * Create and configure the Express application without binding a network port.
- * @param {{ nodeEnv: string, corsOrigins: string[], logLevel: string, jsonBodyLimit: string }} config
- * @param {{ logger?: import('pino').Logger }} [deps]
  */
 export function createApp(config, deps = {}) {
   const logger =
@@ -18,6 +20,9 @@ export function createApp(config, deps = {}) {
 
   const app = express();
   app.disable('x-powered-by');
+
+  const { apiLimiter, authLimiter } = createRateLimiters(config);
+  const authMiddleware = createAuthMiddleware(config);
 
   app.use(requestIdMiddleware);
   app.use(helmet());
@@ -35,7 +40,10 @@ export function createApp(config, deps = {}) {
   app.use(express.json({ limit: config.jsonBodyLimit }));
   app.use(createRequestLogger(logger));
 
+  app.use('/api/v1', apiLimiter);
   app.use('/api/v1', createHealthRouter(config));
+  app.use('/api/v1/auth', createAuthRouter(config, { ...authMiddleware, authLimiter }));
+  app.use('/api/v1/agents', createAgentRouter(config, authMiddleware));
 
   app.use(notFoundHandler);
   app.use(createErrorHandler(logger));

@@ -1,0 +1,130 @@
+import mongoose from 'mongoose';
+
+export const AGENT_STATUSES = Object.freeze(['pending', 'active', 'inactive', 'blocked']);
+export const VERIFICATION_STATUSES = Object.freeze(['pending', 'verified', 'rejected']);
+
+const agentSchema = new mongoose.Schema(
+  {
+    ownerUserId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      required: [true, 'Agent owner is required']
+    },
+    companyName: {
+      type: String,
+      required: [true, 'Company name is required'],
+      trim: true,
+      minlength: [2, 'Company name must be at least 2 characters'],
+      maxlength: [120, 'Company name cannot exceed 120 characters']
+    },
+    industryCategory: {
+      type: String,
+      required: [true, 'Industry category is required'],
+      trim: true,
+      minlength: [2, 'Industry category must be at least 2 characters'],
+      maxlength: [80, 'Industry category cannot exceed 80 characters']
+    },
+    description: {
+      type: String,
+      required: [true, 'Agent description is required'],
+      trim: true,
+      minlength: [10, 'Description must be at least 10 characters'],
+      maxlength: [2000, 'Description cannot exceed 2000 characters']
+    },
+    interestManifesto: {
+      type: String,
+      required: [true, 'Interest manifesto is required'],
+      trim: true,
+      minlength: [10, 'Interest manifesto must be at least 10 characters'],
+      maxlength: [4000, 'Interest manifesto cannot exceed 4000 characters']
+    },
+    interestEmbedding: {
+      type: [Number],
+      default: []
+    },
+    embeddingModel: {
+      type: String,
+      default: null
+    },
+    embeddingDimensions: {
+      type: Number,
+      default: null,
+      min: 1
+    },
+    embeddingGeneratedAt: {
+      type: Date,
+      default: null
+    },
+    interestVersion: {
+      type: Number,
+      default: 1,
+      min: 1
+    },
+    apiKeyPrefix: {
+      type: String,
+      required: true,
+      trim: true
+    },
+    apiKeyHash: {
+      type: String,
+      required: true,
+      select: false
+    },
+    webhookUrl: {
+      type: String,
+      trim: true,
+      default: null
+    },
+    webhookSecretHash: {
+      type: String,
+      default: null,
+      select: false
+    },
+    status: {
+      type: String,
+      enum: AGENT_STATUSES,
+      default: 'pending'
+    },
+    verificationStatus: {
+      type: String,
+      enum: VERIFICATION_STATUSES,
+      default: 'pending'
+    },
+    verifiedAt: {
+      type: Date,
+      default: null
+    },
+    trustScore: {
+      type: Number,
+      default: 0.5,
+      min: 0,
+      max: 1
+    },
+    blockedAgentIds: {
+      type: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Agent' }],
+      default: []
+    }
+  },
+  {
+    timestamps: true,
+    toJSON: {
+      transform: (_doc, ret) => {
+        ret.id = ret._id.toString();
+        delete ret._id;
+        delete ret.__v;
+        delete ret.apiKeyHash;
+        delete ret.webhookSecretHash;
+        delete ret.interestEmbedding;
+        return ret;
+      }
+    }
+  }
+);
+
+agentSchema.index({ status: 1 });
+agentSchema.index({ industryCategory: 1 });
+agentSchema.index({ ownerUserId: 1 });
+agentSchema.index({ updatedAt: -1 });
+agentSchema.index({ apiKeyPrefix: 1 });
+
+export const Agent = mongoose.model('Agent', agentSchema);
