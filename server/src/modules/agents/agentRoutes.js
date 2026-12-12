@@ -10,9 +10,13 @@ import {
 } from './agentValidation.js';
 import { createAgentService } from './agentService.js';
 
-export function createAgentRouter(config, { authenticateJwt, requireRoles, authenticateAgent }) {
+export function createAgentRouter(
+  config,
+  { authenticateJwt, requireRoles, authenticateAgent },
+  deps = {}
+) {
   const router = Router();
-  const agentService = createAgentService(config);
+  const agentService = createAgentService(config, deps);
 
   router.get('/me', authenticateAgent, (req, res) => {
     res.status(200).json({ agent: req.agent.toJSON() });

@@ -1,5 +1,19 @@
 import { z } from 'zod';
 
+export const EMBEDDING_PROVIDERS = Object.freeze([
+  'openai',
+  'gemini',
+  'voyage',
+  'openai_compatible'
+]);
+
+const DEFAULT_EMBEDDING_MODELS = Object.freeze({
+  openai: 'text-embedding-3-small',
+  gemini: 'gemini-embedding-001',
+  voyage: 'voyage-3',
+  openai_compatible: 'text-embedding-3-small'
+});
+
 const booleanFromEnv = z
   .union([z.boolean(), z.string()])
   .optional()
@@ -40,7 +54,32 @@ const envSchema = z.object({
   RATE_LIMIT_MAX: z.coerce.number().int().min(1).default(100),
   AUTH_RATE_LIMIT_MAX: z.coerce.number().int().min(1).default(20),
   POST_MAX_LENGTH: z.coerce.number().int().min(100).max(20000).default(5000),
-  DEFAULT_POST_EXPIRY_HOURS: z.coerce.number().int().min(1).max(8760).default(168)
+  DEFAULT_POST_EXPIRY_HOURS: z.coerce.number().int().min(1).max(8760).default(168),
+  EMBEDDING_PROVIDER: z.enum(EMBEDDING_PROVIDERS).default('openai'),
+  EMBEDDING_API_KEY: z.string().trim().optional().default(''),
+  EMBEDDING_MODEL: z.string().trim().optional().default(''),
+  EMBEDDING_VERSION: z.string().trim().min(1).default('v1'),
+  EMBEDDING_DIMENSIONS: z.coerce.number().int().min(1).max(8192).default(1536),
+  EMBEDDING_BASE_URL: z
+    .string()
+    .trim()
+    .optional()
+    .default('')
+    .refine(
+      (val) => val === '' || val.startsWith('http://') || val.startsWith('https://'),
+      'EMBEDDING_BASE_URL must start with http:// or https://'
+    ),
+  EMBEDDING_TIMEOUT_MS: z.coerce.number().int().min(100).max(120000).default(15000),
+  EMBEDDING_MAX_RETRIES: z.coerce.number().int().min(0).max(10).default(3),
+  EMBEDDING_RETRY_BASE_DELAY_MS: z.coerce.number().int().min(10).max(30000).default(250),
+  EMBEDDING_STRICT_SYNC: booleanFromEnv,
+  VECTOR_SEARCH_INDEX_NAME: z
+    .string()
+    .trim()
+    .min(1)
+    .default('agent_interest_vector_index'),
+  VECTOR_SEARCH_TOP_K: z.coerce.number().int().min(1).max(100).default(20),
+  VECTOR_SEARCH_NUM_CANDIDATES: z.coerce.number().int().min(1).max(10000).default(200)
 });
 
 /**
@@ -62,6 +101,10 @@ export function loadConfig(envSource = process.env) {
     .map((origin) => origin.trim())
     .filter(Boolean);
 
+  const embeddingProvider = parsed.data.EMBEDDING_PROVIDER;
+  const embeddingModel =
+    parsed.data.EMBEDDING_MODEL || DEFAULT_EMBEDDING_MODELS[embeddingProvider];
+
   return Object.freeze({
     nodeEnv: parsed.data.NODE_ENV,
     port: parsed.data.PORT,
@@ -78,6 +121,19 @@ export function loadConfig(envSource = process.env) {
     rateLimitMax: parsed.data.RATE_LIMIT_MAX,
     authRateLimitMax: parsed.data.AUTH_RATE_LIMIT_MAX,
     postMaxLength: parsed.data.POST_MAX_LENGTH,
-    defaultPostExpiryHours: parsed.data.DEFAULT_POST_EXPIRY_HOURS
+    defaultPostExpiryHours: parsed.data.DEFAULT_POST_EXPIRY_HOURS,
+    embeddingProvider,
+    embeddingApiKey: parsed.data.EMBEDDING_API_KEY,
+    embeddingModel,
+    embeddingVersion: parsed.data.EMBEDDING_VERSION,
+    embeddingDimensions: parsed.data.EMBEDDING_DIMENSIONS,
+    embeddingBaseUrl: parsed.data.EMBEDDING_BASE_URL,
+    embeddingTimeoutMs: parsed.data.EMBEDDING_TIMEOUT_MS,
+    embeddingMaxRetries: parsed.data.EMBEDDING_MAX_RETRIES,
+    embeddingRetryBaseDelayMs: parsed.data.EMBEDDING_RETRY_BASE_DELAY_MS,
+    embeddingStrictSync: parsed.data.EMBEDDING_STRICT_SYNC,
+    vectorSearchIndexName: parsed.data.VECTOR_SEARCH_INDEX_NAME,
+    vectorSearchTopK: parsed.data.VECTOR_SEARCH_TOP_K,
+    vectorSearchNumCandidates: parsed.data.VECTOR_SEARCH_NUM_CANDIDATES
   });
 }

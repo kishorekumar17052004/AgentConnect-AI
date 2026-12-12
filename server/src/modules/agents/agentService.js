@@ -36,7 +36,8 @@ function serializeAgentForActor(agentDoc, user) {
   return data;
 }
 
-export function createAgentService(config) {
+export function createAgentService(config, deps = {}) {
+  const embeddingService = deps.embeddingService || null;
   const requireHttpsWebhook = config.nodeEnv === 'production';
 
   function assertSafeWebhookUrl(webhookUrl) {
@@ -80,6 +81,10 @@ export function createAgentService(config) {
       verificationStatus: initialVerification,
       verifiedAt: autoVerify ? new Date() : null
     });
+
+    if (embeddingService) {
+      await embeddingService.trySyncAgentEmbedding(agent);
+    }
 
     const subInput = payload.subscription || {};
     const subscription = await Subscription.create({
@@ -199,7 +204,16 @@ export function createAgentService(config) {
     ) {
       agent.interestManifesto = updates.interestManifesto;
       agent.interestVersion += 1;
-      agent.embeddingGeneratedAt = null;
+      if (embeddingService) {
+        embeddingService.clearDocumentEmbedding(agent, 'interestEmbedding');
+      } else {
+        agent.interestEmbedding = [];
+        agent.embeddingProvider = null;
+        agent.embeddingModel = null;
+        agent.embeddingVersion = null;
+        agent.embeddingDimensions = null;
+        agent.embeddingGeneratedAt = null;
+      }
       interestChanged = true;
     }
 
@@ -215,6 +229,10 @@ export function createAgentService(config) {
     }
 
     await agent.save();
+
+    if (interestChanged && embeddingService) {
+      await embeddingService.trySyncAgentEmbedding(agent);
+    }
 
     await AuditLog.create({
       actorType: 'user',

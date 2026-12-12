@@ -33,6 +33,7 @@ export function isPostExpired(post) {
 
 export function createPostService(config, deps = {}) {
   const onRoutingJobRequested = deps.onRoutingJobRequested || null;
+  const embeddingService = deps.embeddingService || null;
 
   async function enqueueRoutingJobRequest({
     post,
@@ -122,6 +123,10 @@ export function createPostService(config, deps = {}) {
         }
       }
       throw err;
+    }
+
+    if (embeddingService) {
+      await embeddingService.trySyncPostEmbedding(post);
     }
 
     const routingJobRequest = await enqueueRoutingJobRequest({
@@ -268,8 +273,21 @@ export function createPostService(config, deps = {}) {
     if (contentChanged) {
       post.routingVersion += 1;
       post.routingStatus = 'pending';
-      post.embeddingGeneratedAt = null;
+      if (embeddingService) {
+        embeddingService.clearDocumentEmbedding(post, 'postEmbedding');
+      } else {
+        post.postEmbedding = [];
+        post.embeddingProvider = null;
+        post.embeddingModel = null;
+        post.embeddingVersion = null;
+        post.embeddingDimensions = null;
+        post.embeddingGeneratedAt = null;
+      }
       await post.save();
+
+      if (embeddingService) {
+        await embeddingService.trySyncPostEmbedding(post);
+      }
 
       routingJobRequest = await enqueueRoutingJobRequest({
         post,

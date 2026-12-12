@@ -7,7 +7,9 @@
   "scripts": {
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
-    "test": "node --test tests/*.test.js"
+    "test": "node --test tests/*.test.js",
+    "vector:index": "node src/scripts/ensureVectorIndex.js",
+    "embeddings:compare": "node src/scripts/compareEmbeddings.js"
   },
   "dependencies": {
     "bcrypt": "^5.1.1",

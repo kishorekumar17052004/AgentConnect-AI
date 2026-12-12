@@ -42,7 +42,15 @@ const agentSchema = new mongoose.Schema(
       type: [Number],
       default: []
     },
+    embeddingProvider: {
+      type: String,
+      default: null
+    },
     embeddingModel: {
+      type: String,
+      default: null
+    },
+    embeddingVersion: {
       type: String,
       default: null
     },
@@ -126,5 +134,12 @@ agentSchema.index({ industryCategory: 1 });
 agentSchema.index({ ownerUserId: 1 });
 agentSchema.index({ updatedAt: -1 });
 agentSchema.index({ apiKeyPrefix: 1 });
+agentSchema.index({
+  status: 1,
+  embeddingProvider: 1,
+  embeddingModel: 1,
+  embeddingVersion: 1,
+  embeddingDimensions: 1
+});
 
 export const Agent = mongoose.model('Agent', agentSchema);

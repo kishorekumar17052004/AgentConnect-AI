@@ -40,7 +40,15 @@ const postSchema = new mongoose.Schema(
       type: [Number],
       default: []
     },
+    embeddingProvider: {
+      type: String,
+      default: null
+    },
     embeddingModel: {
+      type: String,
+      default: null
+    },
+    embeddingVersion: {
       type: String,
       default: null
     },

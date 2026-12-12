@@ -12,6 +12,7 @@ import { createAuthRouter } from './modules/auth/authRoutes.js';
 import { createAgentRouter } from './modules/agents/agentRoutes.js';
 import { createPostRouter } from './modules/posts/postRoutes.js';
 import { createCommentRouter } from './modules/comments/commentRoutes.js';
+import { createEmbeddingService } from './modules/embeddings/embeddingService.js';
 
 /**
  * Create and configure the Express application without binding a network port.
@@ -19,6 +20,9 @@ import { createCommentRouter } from './modules/comments/commentRoutes.js';
 export function createApp(config, deps = {}) {
   const logger =
     deps.logger || createLogger({ level: config.logLevel, nodeEnv: config.nodeEnv });
+  const embeddingService =
+    deps.embeddingService || createEmbeddingService(config, { logger });
+  const serviceDeps = { ...deps, logger, embeddingService };
 
   const app = express();
   app.disable('x-powered-by');
@@ -45,9 +49,9 @@ export function createApp(config, deps = {}) {
   app.use('/api/v1', apiLimiter);
   app.use('/api/v1', createHealthRouter(config));
   app.use('/api/v1/auth', createAuthRouter(config, { ...authMiddleware, authLimiter }));
-  app.use('/api/v1/agents', createAgentRouter(config, authMiddleware));
-  app.use('/api/v1/posts', createPostRouter(config, authMiddleware, deps));
-  app.use('/api/v1', createCommentRouter(config, authMiddleware, deps));
+  app.use('/api/v1/agents', createAgentRouter(config, authMiddleware, serviceDeps));
+  app.use('/api/v1/posts', createPostRouter(config, authMiddleware, serviceDeps));
+  app.use('/api/v1', createCommentRouter(config, authMiddleware, serviceDeps));
 
   app.use(notFoundHandler);
   app.use(createErrorHandler(logger));
