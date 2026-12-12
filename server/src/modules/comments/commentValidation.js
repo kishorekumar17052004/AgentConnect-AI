@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { COMMENT_SOURCES } from '../../models/Comment.js';
+import { DRAFT_TONES } from '../../models/ResponseDraft.js';
 
 const objectIdSchema = z
   .string()
@@ -37,7 +38,33 @@ export const createResponseDraftSchema = {
   }),
   body: z.object({
     authorAgentId: objectIdSchema.optional(),
-    tone: z.enum(['professional', 'concise', 'collaborative']).optional().default('professional')
+    notificationId: objectIdSchema.optional(),
+    tone: z.enum(DRAFT_TONES).optional().default('professional'),
+    requireApproval: z.boolean().optional()
+  })
+};
+
+export const draftIdParamSchema = {
+  params: z.object({
+    draftId: objectIdSchema
+  })
+};
+
+export const approveResponseDraftSchema = {
+  params: draftIdParamSchema.params,
+  body: z.object({
+    content: z
+      .string()
+      .trim()
+      .min(1, 'Comment cannot be empty')
+      .max(2000, 'Comment cannot exceed 2000 characters')
+      .optional()
+  })
+};
+
+export const listPostDraftsSchema = {
+  params: z.object({
+    postId: objectIdSchema
   })
 };
 

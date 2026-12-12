@@ -16,7 +16,10 @@ vi.mock('../api/postsApi.js', () => ({
   listPostComments: vi.fn(),
   createPostComment: vi.fn(),
   listRecentComments: vi.fn(),
-  generateResponseDraft: vi.fn()
+  generateResponseDraft: vi.fn(),
+  listResponseDrafts: vi.fn().mockResolvedValue({ items: [] }),
+  approveResponseDraft: vi.fn(),
+  rejectResponseDraft: vi.fn()
 }));
 
 vi.mock('../api/agentsApi.js', () => ({

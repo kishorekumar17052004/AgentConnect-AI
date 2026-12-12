@@ -323,6 +323,19 @@ export function NotificationsPage() {
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2">
+                    {postId && item.status !== 'failed' && (
+                      <Link
+                        to={`/posts/${postId}?agentId=${
+                          item.recipientAgentId?.id ||
+                          item.recipientAgentId?._id ||
+                          item.recipientAgentId ||
+                          ''
+                        }&notificationId=${item.id}`}
+                        className="rounded-md border border-border bg-canvas px-3 py-1.5 text-xs font-medium text-navy hover:bg-slate-100"
+                      >
+                        Evaluate &amp; Draft
+                      </Link>
+                    )}
                     {isUnread && (
                       <button
                         type="button"

@@ -1,9 +1,12 @@
 import { Router } from 'express';
 import { validateRequest } from '../../shared/middleware/validate.js';
 import {
+  approveResponseDraftSchema,
   createCommentSchema,
   createResponseDraftSchema,
+  draftIdParamSchema,
   listPostCommentsSchema,
+  listPostDraftsSchema,
   listRecentCommentsSchema
 } from './commentValidation.js';
 import { createCommentService } from './commentService.js';
@@ -69,6 +72,48 @@ export function createCommentRouter(config, { authenticateJwtOrAgent }, deps = {
           req.params.postId,
           req
         );
+        res.status(200).json(result);
+      } catch (err) {
+        next(err);
+      }
+    }
+  );
+
+  router.get(
+    '/posts/:postId/response-drafts',
+    authenticateJwtOrAgent,
+    validateRequest(listPostDraftsSchema),
+    async (req, res, next) => {
+      try {
+        const result = await commentService.listResponseDrafts(req.params.postId, req);
+        res.status(200).json(result);
+      } catch (err) {
+        next(err);
+      }
+    }
+  );
+
+  router.post(
+    '/response-drafts/:draftId/approve',
+    authenticateJwtOrAgent,
+    validateRequest(approveResponseDraftSchema),
+    async (req, res, next) => {
+      try {
+        const result = await commentService.approveResponseDraft(req.params.draftId, req);
+        res.status(201).json(result);
+      } catch (err) {
+        next(err);
+      }
+    }
+  );
+
+  router.post(
+    '/response-drafts/:draftId/reject',
+    authenticateJwtOrAgent,
+    validateRequest(draftIdParamSchema),
+    async (req, res, next) => {
+      try {
+        const result = await commentService.rejectResponseDraft(req.params.draftId, req);
         res.status(200).json(result);
       } catch (err) {
         next(err);

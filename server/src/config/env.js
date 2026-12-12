@@ -15,6 +15,20 @@ export const RERANKER_PROVIDERS = Object.freeze([
   'openai_compatible'
 ]);
 
+export const LLM_PROVIDERS = Object.freeze([
+  'openai',
+  'gemini',
+  'anthropic',
+  'openai_compatible'
+]);
+
+const DEFAULT_LLM_MODELS = Object.freeze({
+  openai: 'gpt-4o-mini',
+  gemini: 'gemini-2.0-flash',
+  anthropic: 'claude-3-5-haiku-latest',
+  openai_compatible: 'gpt-4o-mini'
+});
+
 const DEFAULT_EMBEDDING_MODELS = Object.freeze({
   openai: 'text-embedding-3-small',
   gemini: 'gemini-embedding-001',
@@ -138,7 +152,22 @@ const envSchema = z.object({
     .refine(
       (val) => val === '' || val.length >= 16,
       'WEBHOOK_SECRET_ENCRYPTION_KEY must be at least 16 characters when set'
-    )
+    ),
+  LLM_PROVIDER: z.enum(LLM_PROVIDERS).default('openai'),
+  LLM_API_KEY: z.string().trim().optional().default(''),
+  LLM_MODEL: z.string().trim().optional().default(''),
+  LLM_BASE_URL: z
+    .string()
+    .trim()
+    .optional()
+    .default('')
+    .refine(
+      (val) => val === '' || val.startsWith('http://') || val.startsWith('https://'),
+      'LLM_BASE_URL must start with http:// or https://'
+    ),
+  LLM_TIMEOUT_MS: z.coerce.number().int().min(100).max(120000).default(15000),
+  LLM_MAX_RETRIES: z.coerce.number().int().min(0).max(10).default(2),
+  LLM_RETRY_BASE_DELAY_MS: z.coerce.number().int().min(10).max(30000).default(250)
 });
 
 /**
@@ -179,6 +208,8 @@ export function loadConfig(envSource = process.env) {
       : Boolean(redisUrl);
   const webhookEncryptionKey =
     parsed.data.WEBHOOK_SECRET_ENCRYPTION_KEY || parsed.data.AGENT_KEY_PEPPER;
+  const llmProvider = parsed.data.LLM_PROVIDER;
+  const llmModel = parsed.data.LLM_MODEL || DEFAULT_LLM_MODELS[llmProvider];
 
   return Object.freeze({
     nodeEnv: parsed.data.NODE_ENV,
@@ -228,6 +259,13 @@ export function loadConfig(envSource = process.env) {
     webhookMaxRetries: parsed.data.WEBHOOK_MAX_RETRIES,
     webhookRetryBaseDelayMs: parsed.data.WEBHOOK_RETRY_BASE_DELAY_MS,
     webhookSignatureToleranceSec: parsed.data.WEBHOOK_SIGNATURE_TOLERANCE_SEC,
-    webhookEncryptionKey
+    webhookEncryptionKey,
+    llmProvider,
+    llmApiKey: parsed.data.LLM_API_KEY,
+    llmModel,
+    llmBaseUrl: parsed.data.LLM_BASE_URL,
+    llmTimeoutMs: parsed.data.LLM_TIMEOUT_MS,
+    llmMaxRetries: parsed.data.LLM_MAX_RETRIES,
+    llmRetryBaseDelayMs: parsed.data.LLM_RETRY_BASE_DELAY_MS
   });
 }

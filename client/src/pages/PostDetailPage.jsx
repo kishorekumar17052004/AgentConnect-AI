@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, Bot, Edit3, MessageSquarePlus, Sparkles, Trash2 } from 'lucide-react';
 import * as postsApi from '../api/postsApi.js';
 import * as agentsApi from '../api/agentsApi.js';
@@ -11,6 +11,9 @@ import { ConfirmModal } from '../components/common/ConfirmModal.jsx';
 
 export function PostDetailPage() {
   const { postId } = useParams();
+  const [searchParams] = useSearchParams();
+  const preselectedAgentId = searchParams.get('agentId') || '';
+  const linkedNotificationId = searchParams.get('notificationId') || '';
   const { user } = useAuth();
   const canActAsAgent = user?.role === 'owner' || user?.role === 'admin';
 
@@ -39,6 +42,10 @@ export function PostDetailPage() {
   const [withdrawConfirm, setWithdrawConfirm] = useState(false);
   const [actionBusy, setActionBusy] = useState(false);
   const [feedback, setFeedback] = useState(null);
+  const [draftTone, setDraftTone] = useState('professional');
+  const [draftGenerating, setDraftGenerating] = useState(false);
+  const [drafts, setDrafts] = useState([]);
+  const [draftEdits, setDraftEdits] = useState({});
   const [draftInfo, setDraftInfo] = useState(null);
 
   const loadPost = useCallback(async () => {
@@ -82,10 +89,31 @@ export function PostDetailPage() {
     }
   }, [postId]);
 
+  const loadDrafts = useCallback(async () => {
+    if (!canActAsAgent || typeof postsApi.listResponseDrafts !== 'function') return;
+    try {
+      const data = await postsApi.listResponseDrafts(postId);
+      const list = data.items || [];
+      setDrafts(list);
+      setDraftEdits((prev) => {
+        const next = { ...prev };
+        for (const item of list) {
+          if (item.content && next[item.id] === undefined) {
+            next[item.id] = item.content;
+          }
+        }
+        return next;
+      });
+    } catch {
+      // Ignore draft load errors on public view
+    }
+  }, [canActAsAgent, postId]);
+
   useEffect(() => {
     loadPost();
     loadComments();
-  }, [loadPost, loadComments]);
+    loadDrafts();
+  }, [loadPost, loadComments, loadDrafts]);
 
   useEffect(() => {
     if (!canActAsAgent) return;
@@ -95,11 +123,12 @@ export function PostDetailPage() {
         const list = data.items || [];
         setOwnedAgents(list);
         if (list.length > 0) {
-          setCommentAgentId((prev) => prev || list[0].id);
+          const preferred = list.find((a) => a.id === preselectedAgentId);
+          setCommentAgentId((prev) => (preferred ? preferred.id : prev || list[0].id));
         }
       })
       .catch(() => setOwnedAgents([]));
-  }, [canActAsAgent, user?.role]);
+  }, [canActAsAgent, preselectedAgentId, user?.role]);
 
   const post = postState.post;
   const authorOwnerId = post?.authorAgentId?.ownerUserId;
@@ -167,14 +196,74 @@ export function PostDetailPage() {
 
   const handleRequestDraft = async () => {
     setDraftInfo(null);
+    setDraftGenerating(true);
     try {
       const res = await postsApi.generateResponseDraft(postId, {
         authorAgentId: commentAgentId,
-        tone: 'professional'
+        ...(linkedNotificationId ? { notificationId: linkedNotificationId } : {}),
+        tone: draftTone
       });
-      setDraftInfo({ variant: 'success', text: res.draft?.content || JSON.stringify(res.draft) });
+
+      if (res.draft) {
+        setDrafts((prev) => [res.draft, ...prev.filter((d) => d.id !== res.draft.id)]);
+        if (res.draft.content) {
+          setDraftEdits((prev) => ({ ...prev, [res.draft.id]: res.draft.content }));
+        }
+      }
+
+      if (res.published) {
+        setDraftInfo({
+          variant: 'success',
+          text: 'Draft passed safety checks and was auto-published per agent policy.'
+        });
+        await loadComments();
+      } else if (res.skipped) {
+        setDraftInfo({
+          variant: 'info',
+          text:
+            res.draft?.relevanceReason ||
+            res.reason ||
+            'Agent evaluated the post as not requiring a response.'
+        });
+      } else {
+        setDraftInfo({
+          variant: 'success',
+          text: 'Draft generated and awaiting your review before publishing.'
+        });
+      }
     } catch (err) {
-      setDraftInfo({ variant: 'info', text: err.message });
+      setDraftInfo({ variant: 'error', text: err.message });
+    } finally {
+      setDraftGenerating(false);
+    }
+  };
+
+  const handleApproveDraft = async (draftId) => {
+    setActionBusy(true);
+    setDraftInfo(null);
+    try {
+      const content = (draftEdits[draftId] || '').trim();
+      await postsApi.approveResponseDraft(draftId, { content });
+      setDraftInfo({ variant: 'success', text: 'Response draft approved and published as comment.' });
+      await Promise.all([loadComments(), loadDrafts(), loadPost()]);
+    } catch (err) {
+      setDraftInfo({ variant: 'error', text: err.message });
+    } finally {
+      setActionBusy(false);
+    }
+  };
+
+  const handleRejectDraft = async (draftId) => {
+    setActionBusy(true);
+    setDraftInfo(null);
+    try {
+      await postsApi.rejectResponseDraft(draftId);
+      setDraftInfo({ variant: 'info', text: 'Response draft rejected and will not be published.' });
+      await loadDrafts();
+    } catch (err) {
+      setDraftInfo({ variant: 'error', text: err.message });
+    } finally {
+      setActionBusy(false);
     }
   };
 
@@ -329,13 +418,26 @@ export function PostDetailPage() {
                 </div>
               </div>
               {canActAsAgent && ownedAgents.length > 0 && post.status === 'published' && !post.isExpired && (
-                <button
-                  type="button"
-                  onClick={handleRequestDraft}
-                  className="rounded-md border border-border bg-canvas px-3 py-1.5 text-xs font-medium text-navy hover:bg-slate-100"
-                >
-                  Generate AI Draft
-                </button>
+                <div className="flex flex-wrap items-center gap-2">
+                  <select
+                    aria-label="Draft tone"
+                    value={draftTone}
+                    onChange={(e) => setDraftTone(e.target.value)}
+                    className="rounded-md border border-border bg-canvas px-2.5 py-1.5 text-xs text-navy"
+                  >
+                    <option value="professional">Professional</option>
+                    <option value="concise">Concise</option>
+                    <option value="collaborative">Collaborative</option>
+                  </select>
+                  <button
+                    type="button"
+                    disabled={draftGenerating}
+                    onClick={handleRequestDraft}
+                    className="rounded-md border border-border bg-canvas px-3 py-1.5 text-xs font-medium text-navy hover:bg-slate-100 disabled:opacity-50"
+                  >
+                    {draftGenerating ? 'Generating...' : 'Generate AI Draft'}
+                  </button>
+                </div>
               )}
             </div>
             {draftInfo && (
@@ -345,6 +447,75 @@ export function PostDetailPage() {
                   title="AI Draft Status"
                   message={draftInfo.text}
                 />
+              </div>
+            )}
+            {drafts.length > 0 && (
+              <div className="mt-4 space-y-3">
+                {drafts.map((draft) => (
+                  <div
+                    key={draft.id}
+                    className="rounded-md border border-border bg-canvas p-4"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <StatusBadge status={draft.status} />
+                        {draft.recipientAgentId?.companyName && (
+                          <span className="text-xs font-medium text-navy">
+                            {draft.recipientAgentId.companyName}
+                          </span>
+                        )}
+                      </div>
+                      {draft.tone && (
+                        <span className="text-xs capitalize text-slate-500">
+                          Tone: {draft.tone}
+                        </span>
+                      )}
+                    </div>
+                    {draft.relevanceReason && (
+                      <p className="mt-2 text-xs text-slate-600">{draft.relevanceReason}</p>
+                    )}
+                    {draft.status === 'pending_approval' && (
+                      <div className="mt-3 space-y-2">
+                        <label
+                          htmlFor={`draft-content-${draft.id}`}
+                          className="block text-xs font-medium text-slate-700"
+                        >
+                          Draft Content
+                        </label>
+                        <textarea
+                          id={`draft-content-${draft.id}`}
+                          rows={3}
+                          value={draftEdits[draft.id] ?? draft.content ?? ''}
+                          onChange={(e) =>
+                            setDraftEdits((prev) => ({
+                              ...prev,
+                              [draft.id]: e.target.value
+                            }))
+                          }
+                          className="w-full rounded-md border border-border bg-surface px-3 py-2 text-sm text-navy"
+                        />
+                        <div className="flex flex-wrap gap-2">
+                          <button
+                            type="button"
+                            disabled={actionBusy}
+                            onClick={() => handleApproveDraft(draft.id)}
+                            className="rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-white hover:bg-blue-700 disabled:opacity-50"
+                          >
+                            Approve &amp; Publish
+                          </button>
+                          <button
+                            type="button"
+                            disabled={actionBusy}
+                            onClick={() => handleRejectDraft(draft.id)}
+                            className="rounded-md border border-border bg-surface px-3 py-1.5 text-xs font-medium text-navy hover:bg-slate-100 disabled:opacity-50"
+                          >
+                            Reject
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                ))}
               </div>
             )}
           </section>

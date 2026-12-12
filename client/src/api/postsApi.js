@@ -53,3 +53,18 @@ export async function generateResponseDraft(postId, payload) {
   const response = await apiClient.post(`/posts/${postId}/response-drafts`, payload);
   return response.data;
 }
+
+export async function listResponseDrafts(postId) {
+  const response = await apiClient.get(`/posts/${postId}/response-drafts`);
+  return response.data;
+}
+
+export async function approveResponseDraft(draftId, payload = {}) {
+  const response = await apiClient.post(`/response-drafts/${draftId}/approve`, payload);
+  return response.data;
+}
+
+export async function rejectResponseDraft(draftId) {
+  const response = await apiClient.post(`/response-drafts/${draftId}/reject`);
+  return response.data;
+}

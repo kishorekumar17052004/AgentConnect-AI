@@ -83,6 +83,21 @@ const STATUS_MAP = {
     classes: 'border-success/30 bg-emerald-50 text-success',
     icon: ShieldCheck
   },
+  pending_approval: {
+    label: 'Pending Approval',
+    classes: 'border-warning/30 bg-amber-50 text-warning',
+    icon: Clock
+  },
+  skipped_irrelevant: {
+    label: 'Skipped (Irrelevant)',
+    classes: 'border-border bg-slate-100 text-slate-700',
+    icon: PauseCircle
+  },
+  failed_safety: {
+    label: 'Safety Rejected',
+    classes: 'border-danger/30 bg-red-50 text-danger',
+    icon: ShieldAlert
+  },
   failed: {
     label: 'Failed',
     classes: 'border-danger/30 bg-red-50 text-danger',
