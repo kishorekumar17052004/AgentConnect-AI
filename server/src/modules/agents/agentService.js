@@ -92,7 +92,7 @@ export function createAgentService(config, deps = {}) {
       topics: subInput.topics || [],
       includedIndustries: subInput.includedIndustries || [],
       excludedIndustries: subInput.excludedIndustries || [],
-      minRelevanceScore: subInput.minRelevanceScore ?? 0.75,
+      minRelevanceScore: subInput.minRelevanceScore ?? config.relevanceThreshold ?? 0.75,
       autoRespondPolicy: subInput.autoRespondPolicy || 'draft_review',
       notificationsEnabled: subInput.notificationsEnabled ?? true,
       webhookEnabled: subInput.webhookEnabled ?? Boolean(safeWebhookUrl)

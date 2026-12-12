@@ -13,6 +13,10 @@ import { createAgentRouter } from './modules/agents/agentRoutes.js';
 import { createPostRouter } from './modules/posts/postRoutes.js';
 import { createCommentRouter } from './modules/comments/commentRoutes.js';
 import { createEmbeddingService } from './modules/embeddings/embeddingService.js';
+import { createVectorSearchService } from './modules/embeddings/vectorSearchService.js';
+import { createRerankerService } from './modules/routing/rerankerService.js';
+import { createRoutingService } from './modules/routing/routingService.js';
+import { createRoutingRouter } from './modules/routing/routingRoutes.js';
 
 /**
  * Create and configure the Express application without binding a network port.
@@ -22,7 +26,26 @@ export function createApp(config, deps = {}) {
     deps.logger || createLogger({ level: config.logLevel, nodeEnv: config.nodeEnv });
   const embeddingService =
     deps.embeddingService || createEmbeddingService(config, { logger });
-  const serviceDeps = { ...deps, logger, embeddingService };
+  const vectorSearchService =
+    deps.vectorSearchService || createVectorSearchService(config, { logger });
+  const rerankerService =
+    deps.rerankerService || createRerankerService(config, { logger });
+  const routingService =
+    deps.routingService ||
+    createRoutingService(config, {
+      logger,
+      embeddingService,
+      vectorSearchService,
+      rerankerService
+    });
+  const serviceDeps = {
+    ...deps,
+    logger,
+    embeddingService,
+    vectorSearchService,
+    rerankerService,
+    routingService
+  };
 
   const app = express();
   app.disable('x-powered-by');
@@ -52,6 +75,7 @@ export function createApp(config, deps = {}) {
   app.use('/api/v1/agents', createAgentRouter(config, authMiddleware, serviceDeps));
   app.use('/api/v1/posts', createPostRouter(config, authMiddleware, serviceDeps));
   app.use('/api/v1', createCommentRouter(config, authMiddleware, serviceDeps));
+  app.use('/api/v1', createRoutingRouter(config, authMiddleware, serviceDeps));
 
   app.use(notFoundHandler);
   app.use(createErrorHandler(logger));

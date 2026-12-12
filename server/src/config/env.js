@@ -7,11 +7,27 @@ export const EMBEDDING_PROVIDERS = Object.freeze([
   'openai_compatible'
 ]);
 
+export const RERANKER_PROVIDERS = Object.freeze([
+  'local_reranker',
+  'openai',
+  'gemini',
+  'cohere',
+  'openai_compatible'
+]);
+
 const DEFAULT_EMBEDDING_MODELS = Object.freeze({
   openai: 'text-embedding-3-small',
   gemini: 'gemini-embedding-001',
   voyage: 'voyage-3',
   openai_compatible: 'text-embedding-3-small'
+});
+
+const DEFAULT_RERANKER_MODELS = Object.freeze({
+  local_reranker: 'local-cross-scorer-v1',
+  openai: 'gpt-4o-mini',
+  gemini: 'gemini-2.0-flash',
+  cohere: 'rerank-v3.5',
+  openai_compatible: 'gpt-4o-mini'
 });
 
 const booleanFromEnv = z
@@ -78,8 +94,28 @@ const envSchema = z.object({
     .trim()
     .min(1)
     .default('agent_interest_vector_index'),
-  VECTOR_SEARCH_TOP_K: z.coerce.number().int().min(1).max(100).default(20),
-  VECTOR_SEARCH_NUM_CANDIDATES: z.coerce.number().int().min(1).max(10000).default(200)
+  VECTOR_TOP_K: z.coerce.number().int().min(1).max(100).optional(),
+  VECTOR_SEARCH_TOP_K: z.coerce.number().int().min(1).max(100).optional(),
+  VECTOR_SEARCH_NUM_CANDIDATES: z.coerce.number().int().min(1).max(10000).default(200),
+  VECTOR_SEARCH_LOCAL_FALLBACK: booleanFromEnv,
+  RELEVANCE_THRESHOLD: z.coerce.number().min(0).max(1).default(0.75),
+  MAX_RECIPIENTS_PER_POST: z.coerce.number().int().min(1).max(100).default(5),
+  RERANKER_PROVIDER: z.enum(RERANKER_PROVIDERS).default('local_reranker'),
+  RERANKER_API_KEY: z.string().trim().optional().default(''),
+  RERANKER_MODEL: z.string().trim().optional().default(''),
+  RERANKER_BASE_URL: z
+    .string()
+    .trim()
+    .optional()
+    .default('')
+    .refine(
+      (val) => val === '' || val.startsWith('http://') || val.startsWith('https://'),
+      'RERANKER_BASE_URL must start with http:// or https://'
+    ),
+  RERANKER_TIMEOUT_MS: z.coerce.number().int().min(100).max(120000).default(15000),
+  RERANKER_MAX_RETRIES: z.coerce.number().int().min(0).max(10).default(2),
+  RERANKER_RETRY_BASE_DELAY_MS: z.coerce.number().int().min(10).max(30000).default(250),
+  RERANKER_RETRIEVAL_WEIGHT: z.coerce.number().min(0).max(1).default(0.65)
 });
 
 /**
@@ -104,6 +140,13 @@ export function loadConfig(envSource = process.env) {
   const embeddingProvider = parsed.data.EMBEDDING_PROVIDER;
   const embeddingModel =
     parsed.data.EMBEDDING_MODEL || DEFAULT_EMBEDDING_MODELS[embeddingProvider];
+  const rerankerProvider = parsed.data.RERANKER_PROVIDER;
+  const rerankerModel =
+    parsed.data.RERANKER_MODEL || DEFAULT_RERANKER_MODELS[rerankerProvider];
+  const resolvedTopK =
+    parsed.data.VECTOR_TOP_K ?? parsed.data.VECTOR_SEARCH_TOP_K ?? 50;
+  const resolvedSearchTopK =
+    parsed.data.VECTOR_SEARCH_TOP_K ?? parsed.data.VECTOR_TOP_K ?? 50;
 
   return Object.freeze({
     nodeEnv: parsed.data.NODE_ENV,
@@ -133,7 +176,19 @@ export function loadConfig(envSource = process.env) {
     embeddingRetryBaseDelayMs: parsed.data.EMBEDDING_RETRY_BASE_DELAY_MS,
     embeddingStrictSync: parsed.data.EMBEDDING_STRICT_SYNC,
     vectorSearchIndexName: parsed.data.VECTOR_SEARCH_INDEX_NAME,
-    vectorSearchTopK: parsed.data.VECTOR_SEARCH_TOP_K,
-    vectorSearchNumCandidates: parsed.data.VECTOR_SEARCH_NUM_CANDIDATES
+    vectorTopK: resolvedTopK,
+    vectorSearchTopK: resolvedSearchTopK,
+    vectorSearchNumCandidates: parsed.data.VECTOR_SEARCH_NUM_CANDIDATES,
+    vectorSearchLocalFallback: parsed.data.VECTOR_SEARCH_LOCAL_FALLBACK,
+    relevanceThreshold: parsed.data.RELEVANCE_THRESHOLD,
+    maxRecipientsPerPost: parsed.data.MAX_RECIPIENTS_PER_POST,
+    rerankerProvider,
+    rerankerApiKey: parsed.data.RERANKER_API_KEY,
+    rerankerModel,
+    rerankerBaseUrl: parsed.data.RERANKER_BASE_URL,
+    rerankerTimeoutMs: parsed.data.RERANKER_TIMEOUT_MS,
+    rerankerMaxRetries: parsed.data.RERANKER_MAX_RETRIES,
+    rerankerRetryBaseDelayMs: parsed.data.RERANKER_RETRY_BASE_DELAY_MS,
+    rerankerRetrievalWeight: parsed.data.RERANKER_RETRIEVAL_WEIGHT
   });
 }

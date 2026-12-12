@@ -56,6 +56,10 @@ export function buildAgentVectorIndexDefinition(config) {
         },
         {
           type: 'filter',
+          path: '_id'
+        },
+        {
+          type: 'filter',
           path: 'embeddingProvider'
         },
         {
@@ -95,6 +99,7 @@ export function buildVectorSearchPipeline({
   numCandidates,
   status = 'active',
   verificationStatus = 'verified',
+  eligibleAgentIds = null,
   excludeAgentIds = []
 }) {
   validateVector(queryVector, expectedDimensions);
@@ -119,7 +124,7 @@ export function buildVectorSearchPipeline({
     );
   }
 
-  const limit = Number.isInteger(topK) && topK >= 1 ? Math.min(topK, 100) : 20;
+  const limit = Number.isInteger(topK) && topK >= 1 ? Math.min(topK, 100) : 50;
   const excludeIds = (excludeAgentIds || [])
     .filter(Boolean)
     .map((id) => (typeof id === 'string' && mongoose.Types.ObjectId.isValid(id)
@@ -138,6 +143,15 @@ export function buildVectorSearchPipeline({
     embeddingVersion: meta.embeddingVersion,
     embeddingDimensions: meta.embeddingDimensions
   };
+  if (Array.isArray(eligibleAgentIds)) {
+    filter._id = {
+      $in: eligibleAgentIds.map((id) =>
+        typeof id === 'string' && mongoose.Types.ObjectId.isValid(id)
+          ? new mongoose.Types.ObjectId(id)
+          : id
+      )
+    };
+  }
   if (status) {
     filter.status = status;
   }
@@ -189,8 +203,9 @@ export function createVectorSearchService(config, deps = {}) {
   const logger = deps.logger || null;
 
   const indexName = config.vectorSearchIndexName || 'agent_interest_vector_index';
-  const defaultTopK = config.vectorSearchTopK || 20;
+  const defaultTopK = config.vectorTopK || config.vectorSearchTopK || 50;
   const defaultNumCandidates = config.vectorSearchNumCandidates || 200;
+  const defaultLocalFallback = Boolean(config.vectorSearchLocalFallback);
 
   async function checkVectorIndexAvailability() {
     if (!agentCollection || typeof agentCollection.listSearchIndexes !== 'function') {
@@ -384,7 +399,8 @@ export function createVectorSearchService(config, deps = {}) {
     topK,
     status,
     verificationStatus,
-    excludeAgentIds
+    eligibleAgentIds = null,
+    excludeAgentIds = []
   }) {
     const queryFilter = {
       embeddingProvider: compatibility.embeddingProvider,
@@ -395,7 +411,12 @@ export function createVectorSearchService(config, deps = {}) {
     };
     if (status) queryFilter.status = status;
     if (verificationStatus) queryFilter.verificationStatus = verificationStatus;
-    if (excludeAgentIds.length > 0) {
+    if (Array.isArray(eligibleAgentIds)) {
+      queryFilter._id = { $in: eligibleAgentIds };
+      if (excludeAgentIds.length > 0) {
+        queryFilter._id.$nin = excludeAgentIds;
+      }
+    } else if (excludeAgentIds.length > 0) {
       queryFilter._id = { $nin: excludeAgentIds };
     }
 
@@ -434,10 +455,30 @@ export function createVectorSearchService(config, deps = {}) {
     numCandidates = defaultNumCandidates,
     status = 'active',
     verificationStatus = 'verified',
+    eligibleAgentIds = null,
     excludeAgentIds = [],
-    allowLocalFallback = false,
+    allowLocalFallback,
     enforceActiveConfigModel = false
   }) {
+    const useLocalFallback =
+      allowLocalFallback !== undefined ? Boolean(allowLocalFallback) : defaultLocalFallback;
+
+    if (Array.isArray(eligibleAgentIds) && eligibleAgentIds.length === 0) {
+      return {
+        searchBackend: 'metadata_precheck_empty',
+        indexName,
+        topK: Math.min(Math.max(1, Number(topK) || defaultTopK), 100),
+        latencyMs: 0,
+        compatibility: extractEmbeddingMetadata({
+          embeddingProvider,
+          embeddingModel,
+          embeddingVersion,
+          embeddingDimensions
+        }),
+        candidates: []
+      };
+    }
+
     const compatibility = extractEmbeddingMetadata({
       embeddingProvider,
       embeddingModel,
@@ -471,6 +512,7 @@ export function createVectorSearchService(config, deps = {}) {
       numCandidates,
       status,
       verificationStatus,
+      eligibleAgentIds,
       excludeAgentIds
     });
 
@@ -494,7 +536,7 @@ export function createVectorSearchService(config, deps = {}) {
         throw err;
       }
 
-      if (!allowLocalFallback) {
+      if (!useLocalFallback) {
         throw new VectorIndexUnavailableError(
           `Atlas Vector Search index '${indexName}' is unavailable on the current MongoDB server`,
           { indexName, reason: err.message }
@@ -514,6 +556,7 @@ export function createVectorSearchService(config, deps = {}) {
         topK: effectiveTopK,
         status,
         verificationStatus,
+        eligibleAgentIds,
         excludeAgentIds
       });
 
@@ -559,8 +602,9 @@ export function createVectorSearchService(config, deps = {}) {
       status: options.status !== undefined ? options.status : 'active',
       verificationStatus:
         options.verificationStatus !== undefined ? options.verificationStatus : 'verified',
+      eligibleAgentIds: options.eligibleAgentIds ?? null,
       excludeAgentIds,
-      allowLocalFallback: Boolean(options.allowLocalFallback),
+      allowLocalFallback: options.allowLocalFallback,
       enforceActiveConfigModel: Boolean(options.enforceActiveConfigModel)
     });
   }

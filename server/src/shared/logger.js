@@ -20,6 +20,7 @@ export function createLogger({ level = 'info', nodeEnv = 'development' } = {}) {
         '*.passwordHash',
         '*.apiKey',
         '*.embeddingApiKey',
+        '*.rerankerApiKey',
         '*.secret',
         '*.token',
         '*.mongodbUri'
