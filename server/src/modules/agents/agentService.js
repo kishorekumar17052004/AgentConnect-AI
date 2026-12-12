@@ -58,10 +58,12 @@ export function createAgentService(config, deps = {}) {
       config.agentKeyPepper,
       config.bcryptRounds
     );
-    const { webhookSecret, webhookSecretHash } = await generateWebhookSecret(
-      config.agentKeyPepper,
-      config.bcryptRounds
-    );
+    const { webhookSecret, webhookSecretHash, webhookSecretEncrypted } =
+      await generateWebhookSecret(
+        config.agentKeyPepper,
+        config.bcryptRounds,
+        config.webhookEncryptionKey || config.agentKeyPepper
+      );
 
     const autoVerify = config.agentAutoVerify || user.role === 'admin';
     const initialStatus = autoVerify ? 'active' : 'pending';
@@ -75,6 +77,7 @@ export function createAgentService(config, deps = {}) {
       interestManifesto: payload.interestManifesto,
       webhookUrl: safeWebhookUrl,
       webhookSecretHash,
+      webhookSecretEncrypted,
       apiKeyPrefix,
       apiKeyHash,
       status: initialStatus,

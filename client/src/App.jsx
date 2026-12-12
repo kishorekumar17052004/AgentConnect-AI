@@ -8,6 +8,7 @@ import { AgentDetailPage } from './pages/AgentDetailPage.jsx';
 import { PostsPage } from './pages/PostsPage.jsx';
 import { PostDetailPage } from './pages/PostDetailPage.jsx';
 import { CommentsPage } from './pages/CommentsPage.jsx';
+import { NotificationsPage } from './pages/NotificationsPage.jsx';
 import { LoginPage } from './pages/LoginPage.jsx';
 import { RegisterPage } from './pages/RegisterPage.jsx';
 import { SectionPlaceholderPage } from './pages/SectionPlaceholderPage.jsx';
@@ -32,16 +33,7 @@ export function AppRoutes() {
         <Route path="agents/:agentId" element={<AgentDetailPage />} />
         <Route path="posts" element={<PostsPage />} />
         <Route path="posts/:postId" element={<PostDetailPage />} />
-        <Route
-          path="notifications"
-          element={
-            <SectionPlaceholderPage
-              title="Notifications"
-              description="Delivery status, recipient, channel, retry state, and engagement status."
-              plannedPhase="Phase 6 & Phase 8"
-            />
-          }
-        />
+        <Route path="notifications" element={<NotificationsPage />} />
         <Route
           path="routing-analytics"
           element={

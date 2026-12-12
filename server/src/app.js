@@ -17,6 +17,10 @@ import { createVectorSearchService } from './modules/embeddings/vectorSearchServ
 import { createRerankerService } from './modules/routing/rerankerService.js';
 import { createRoutingService } from './modules/routing/routingService.js';
 import { createRoutingRouter } from './modules/routing/routingRoutes.js';
+import { createNotificationQueue } from './modules/notifications/notificationQueue.js';
+import { createWebhookDeliveryService } from './modules/notifications/webhookDeliveryService.js';
+import { createNotificationService } from './modules/notifications/notificationService.js';
+import { createNotificationRouter } from './modules/notifications/notificationRoutes.js';
 
 /**
  * Create and configure the Express application without binding a network port.
@@ -30,13 +34,26 @@ export function createApp(config, deps = {}) {
     deps.vectorSearchService || createVectorSearchService(config, { logger });
   const rerankerService =
     deps.rerankerService || createRerankerService(config, { logger });
+  const notificationQueue =
+    deps.notificationQueue || createNotificationQueue(config, { logger });
+  const webhookDeliveryService =
+    deps.webhookDeliveryService || createWebhookDeliveryService(config);
+  const notificationService =
+    deps.notificationService ||
+    createNotificationService(config, {
+      queue: notificationQueue,
+      webhookDeliveryService,
+      socketServer: deps.socketServer || null,
+      logger
+    });
   const routingService =
     deps.routingService ||
     createRoutingService(config, {
       logger,
       embeddingService,
       vectorSearchService,
-      rerankerService
+      rerankerService,
+      notificationService
     });
   const serviceDeps = {
     ...deps,
@@ -44,6 +61,9 @@ export function createApp(config, deps = {}) {
     embeddingService,
     vectorSearchService,
     rerankerService,
+    notificationQueue,
+    webhookDeliveryService,
+    notificationService,
     routingService
   };
 
@@ -76,9 +96,10 @@ export function createApp(config, deps = {}) {
   app.use('/api/v1/posts', createPostRouter(config, authMiddleware, serviceDeps));
   app.use('/api/v1', createCommentRouter(config, authMiddleware, serviceDeps));
   app.use('/api/v1', createRoutingRouter(config, authMiddleware, serviceDeps));
+  app.use('/api/v1', createNotificationRouter(config, authMiddleware, serviceDeps));
 
   app.use(notFoundHandler);
   app.use(createErrorHandler(logger));
 
-  return { app, logger };
+  return { app, logger, notificationQueue, notificationService };
 }

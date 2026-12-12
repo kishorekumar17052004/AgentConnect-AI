@@ -8,6 +8,39 @@ import {
 } from '../security/crypto.js';
 
 /**
+ * Verify a JWT access token and ensure the backing user is active and matches tokenVersion.
+ */
+export async function verifyJwtAndResolveUser(token, jwtSecret) {
+  if (!token) {
+    throw new UnauthorizedError('Missing access token');
+  }
+
+  let payload;
+  try {
+    payload = jwt.verify(token, jwtSecret);
+  } catch {
+    throw new UnauthorizedError('Invalid or expired access token');
+  }
+
+  const user = await User.findById(payload.sub);
+  if (!user || user.status !== 'active') {
+    throw new UnauthorizedError('User account is inactive or does not exist');
+  }
+
+  if (payload.tv !== user.tokenVersion) {
+    throw new UnauthorizedError('Session has been invalidated; please sign in again');
+  }
+
+  return {
+    id: user._id.toString(),
+    name: user.name,
+    email: user.email,
+    role: user.role,
+    tokenVersion: user.tokenVersion
+  };
+}
+
+/**
  * Create authentication and RBAC middlewares bound to server security config.
  */
 export function createAuthMiddleware(config) {
@@ -19,33 +52,7 @@ export function createAuthMiddleware(config) {
       }
 
       const token = authHeader.slice(7).trim();
-      if (!token) {
-        throw new UnauthorizedError('Missing access token');
-      }
-
-      let payload;
-      try {
-        payload = jwt.verify(token, config.jwtSecret);
-      } catch {
-        throw new UnauthorizedError('Invalid or expired access token');
-      }
-
-      const user = await User.findById(payload.sub);
-      if (!user || user.status !== 'active') {
-        throw new UnauthorizedError('User account is inactive or does not exist');
-      }
-
-      if (payload.tv !== user.tokenVersion) {
-        throw new UnauthorizedError('Session has been invalidated; please sign in again');
-      }
-
-      req.user = {
-        id: user._id.toString(),
-        name: user.name,
-        email: user.email,
-        role: user.role,
-        tokenVersion: user.tokenVersion
-      };
+      req.user = await verifyJwtAndResolveUser(token, config.jwtSecret);
 
       return next();
     } catch (err) {

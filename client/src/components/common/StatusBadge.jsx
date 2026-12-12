@@ -63,6 +63,26 @@ const STATUS_MAP = {
     classes: 'border-primary/30 bg-blue-50 text-primary',
     icon: Clock
   },
+  queued: {
+    label: 'Queued',
+    classes: 'border-primary/30 bg-blue-50 text-primary',
+    icon: Clock
+  },
+  delivered: {
+    label: 'Delivered',
+    classes: 'border-success/30 bg-emerald-50 text-success',
+    icon: CheckCircle2
+  },
+  read: {
+    label: 'Read',
+    classes: 'border-border bg-slate-100 text-slate-700',
+    icon: CheckCircle2
+  },
+  engaged: {
+    label: 'Engaged',
+    classes: 'border-success/30 bg-emerald-50 text-success',
+    icon: ShieldCheck
+  },
   failed: {
     label: 'Failed',
     classes: 'border-danger/30 bg-red-50 text-danger',
@@ -74,7 +94,8 @@ const STATUS_MAP = {
  * Accessible status indicator combining icon, border, color, and explicit text label.
  */
 export function StatusBadge({ status, prefix = '' }) {
-  const entry = STATUS_MAP[status] || {
+  const normalized = String(status || '').toLowerCase();
+  const entry = STATUS_MAP[normalized] || {
     label: status || 'Unknown',
     classes: 'border-border bg-slate-100 text-slate-700',
     icon: Clock

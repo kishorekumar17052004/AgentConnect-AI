@@ -115,7 +115,30 @@ const envSchema = z.object({
   RERANKER_TIMEOUT_MS: z.coerce.number().int().min(100).max(120000).default(15000),
   RERANKER_MAX_RETRIES: z.coerce.number().int().min(0).max(10).default(2),
   RERANKER_RETRY_BASE_DELAY_MS: z.coerce.number().int().min(10).max(30000).default(250),
-  RERANKER_RETRIEVAL_WEIGHT: z.coerce.number().min(0).max(1).default(0.65)
+  RERANKER_RETRIEVAL_WEIGHT: z.coerce.number().min(0).max(1).default(0.65),
+  REDIS_URL: z
+    .string()
+    .trim()
+    .optional()
+    .default('')
+    .refine(
+      (val) => val === '' || val.startsWith('redis://') || val.startsWith('rediss://'),
+      'REDIS_URL must start with redis:// or rediss://'
+    ),
+  USE_REDIS_QUEUE: z.union([z.boolean(), z.string()]).optional(),
+  WEBHOOK_TIMEOUT_MS: z.coerce.number().int().min(100).max(60000).default(5000),
+  WEBHOOK_MAX_RETRIES: z.coerce.number().int().min(0).max(10).default(3),
+  WEBHOOK_RETRY_BASE_DELAY_MS: z.coerce.number().int().min(10).max(60000).default(500),
+  WEBHOOK_SIGNATURE_TOLERANCE_SEC: z.coerce.number().int().min(30).max(3600).default(300),
+  WEBHOOK_SECRET_ENCRYPTION_KEY: z
+    .string()
+    .trim()
+    .optional()
+    .default('')
+    .refine(
+      (val) => val === '' || val.length >= 16,
+      'WEBHOOK_SECRET_ENCRYPTION_KEY must be at least 16 characters when set'
+    )
 });
 
 /**
@@ -147,6 +170,15 @@ export function loadConfig(envSource = process.env) {
     parsed.data.VECTOR_TOP_K ?? parsed.data.VECTOR_SEARCH_TOP_K ?? 50;
   const resolvedSearchTopK =
     parsed.data.VECTOR_SEARCH_TOP_K ?? parsed.data.VECTOR_TOP_K ?? 50;
+  const redisUrl = parsed.data.REDIS_URL;
+  const useRedisQueue =
+    parsed.data.USE_REDIS_QUEUE !== undefined
+      ? typeof parsed.data.USE_REDIS_QUEUE === 'boolean'
+        ? parsed.data.USE_REDIS_QUEUE
+        : parsed.data.USE_REDIS_QUEUE.trim().toLowerCase() === 'true'
+      : Boolean(redisUrl);
+  const webhookEncryptionKey =
+    parsed.data.WEBHOOK_SECRET_ENCRYPTION_KEY || parsed.data.AGENT_KEY_PEPPER;
 
   return Object.freeze({
     nodeEnv: parsed.data.NODE_ENV,
@@ -189,6 +221,13 @@ export function loadConfig(envSource = process.env) {
     rerankerTimeoutMs: parsed.data.RERANKER_TIMEOUT_MS,
     rerankerMaxRetries: parsed.data.RERANKER_MAX_RETRIES,
     rerankerRetryBaseDelayMs: parsed.data.RERANKER_RETRY_BASE_DELAY_MS,
-    rerankerRetrievalWeight: parsed.data.RERANKER_RETRIEVAL_WEIGHT
+    rerankerRetrievalWeight: parsed.data.RERANKER_RETRIEVAL_WEIGHT,
+    redisUrl,
+    useRedisQueue,
+    webhookTimeoutMs: parsed.data.WEBHOOK_TIMEOUT_MS,
+    webhookMaxRetries: parsed.data.WEBHOOK_MAX_RETRIES,
+    webhookRetryBaseDelayMs: parsed.data.WEBHOOK_RETRY_BASE_DELAY_MS,
+    webhookSignatureToleranceSec: parsed.data.WEBHOOK_SIGNATURE_TOLERANCE_SEC,
+    webhookEncryptionKey
   });
 }

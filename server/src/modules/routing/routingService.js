@@ -21,6 +21,7 @@ export function createRoutingService(config, deps = {}) {
   const embeddingService = deps.embeddingService;
   const vectorSearchService = deps.vectorSearchService;
   const rerankerService = deps.rerankerService;
+  const notificationService = deps.notificationService || null;
   const logger = deps.logger || null;
 
   /**
@@ -306,6 +307,19 @@ export function createRoutingService(config, deps = {}) {
       // Stage 5: Routing Logs
       const persistedLogs = logDocs.length > 0 ? await RoutingLog.insertMany(logDocs) : [];
 
+      let notificationDispatch = null;
+      if (
+        notificationService &&
+        selectedRecipients.length > 0 &&
+        options.dispatchNotifications !== false
+      ) {
+        notificationDispatch = await notificationService.dispatchRoutingNotifications({
+          post,
+          selectedRecipients,
+          routingRunId
+        });
+      }
+
       post.routingStatus = 'completed';
       await post.save();
       if (activeJob) {
@@ -370,6 +384,7 @@ export function createRoutingService(config, deps = {}) {
           latencyMs: stage3LatencyMs
         },
         selectedRecipients,
+        notificationDispatch,
         logs: persistedLogs.map((l) => l.toJSON()),
         totalLatencyMs: Date.now() - runStartedAt
       };

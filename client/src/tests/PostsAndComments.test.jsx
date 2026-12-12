@@ -23,6 +23,10 @@ vi.mock('../api/agentsApi.js', () => ({
   listAgents: vi.fn()
 }));
 
+vi.mock('../api/notificationsApi.js', () => ({
+  getUnreadCount: vi.fn().mockResolvedValue({ unreadCount: 0, failedCount: 0 })
+}));
+
 const OWNER_USER = {
   id: 'user-swiggy',
   name: 'Priya Sharma',

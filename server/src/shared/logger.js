@@ -21,6 +21,8 @@ export function createLogger({ level = 'info', nodeEnv = 'development' } = {}) {
         '*.apiKey',
         '*.embeddingApiKey',
         '*.rerankerApiKey',
+        '*.webhookSecretEncrypted',
+        '*.webhookEncryptionKey',
         '*.secret',
         '*.token',
         '*.mongodbUri'

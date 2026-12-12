@@ -1,9 +1,12 @@
-import { useState } from 'react';
-import { NavLink, Outlet, useNavigate } from 'react-router-dom';
-import { Menu, X, Network, LogOut, UserCircle2 } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
+import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { Menu, X, Network, LogOut, UserCircle2, Bell } from 'lucide-react';
 import { PRIMARY_NAV_ITEMS } from './navigation.js';
 import { clientConfig } from '../../config/env.js';
 import { useAuth } from '../../context/AuthContext.jsx';
+import { tokenStorage } from '../../api/client.js';
+import { getUnreadCount } from '../../api/notificationsApi.js';
+import { createNotificationSocket } from '../../api/socketClient.js';
 
 function NavList({ onNavigate }) {
   return (
@@ -38,8 +41,55 @@ function NavList({ onNavigate }) {
  */
 export function AppLayout() {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [unreadCount, setUnreadCount] = useState(0);
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+
+  const refreshUnread = useCallback(async () => {
+    try {
+      const data = await getUnreadCount();
+      if (typeof data?.unreadCount === 'number') {
+        setUnreadCount(data.unreadCount);
+      }
+    } catch {
+      // Keep badge resilient if notification telemetry is temporarily unreachable
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!user) return undefined;
+    refreshUnread();
+
+    const handleLocalRefresh = () => {
+      refreshUnread();
+    };
+    window.addEventListener('agentconnect:notifications-updated', handleLocalRefresh);
+
+    const token = tokenStorage.get();
+    const socket = token ? createNotificationSocket(token) : null;
+    if (socket) {
+      socket.on('notification:unread_count', (stats) => {
+        if (typeof stats?.unreadCount === 'number') {
+          setUnreadCount(stats.unreadCount);
+        }
+      });
+      socket.on('notification:new', () => {
+        window.dispatchEvent(new CustomEvent('agentconnect:notifications-socket-event'));
+        refreshUnread();
+      });
+      socket.on('notification:updated', () => {
+        window.dispatchEvent(new CustomEvent('agentconnect:notifications-socket-event'));
+        refreshUnread();
+      });
+    }
+
+    return () => {
+      window.removeEventListener('agentconnect:notifications-updated', handleLocalRefresh);
+      if (socket) {
+        socket.close();
+      }
+    };
+  }, [user, refreshUnread]);
 
   const handleLogout = async () => {
     await logout();
@@ -125,6 +175,25 @@ export function AppLayout() {
             </span>
           </div>
           <div className="flex items-center gap-3">
+            <Link
+              to="/notifications"
+              aria-label={
+                unreadCount > 0
+                  ? `Notification center (${unreadCount} unread)`
+                  : 'Notification center'
+              }
+              className="relative inline-flex items-center gap-1.5 rounded-md border border-border bg-canvas px-2.5 py-1.5 text-xs font-medium text-navy hover:bg-slate-100"
+            >
+              <Bell className="h-4 w-4 text-slate-700" aria-hidden="true" />
+              {unreadCount > 0 && (
+                <span
+                  data-testid="unread-badge"
+                  className="inline-flex min-w-[1.25rem] items-center justify-center rounded-full bg-primary px-1.5 py-0.5 text-[11px] font-semibold text-white"
+                >
+                  {unreadCount}
+                </span>
+              )}
+            </Link>
             <span className="inline-flex items-center rounded-md border border-border bg-canvas px-2.5 py-1 text-xs font-medium text-slate-700">
               Env: {clientConfig.mode}
             </span>

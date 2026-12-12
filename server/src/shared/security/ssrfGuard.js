@@ -1,4 +1,5 @@
 import net from 'node:net';
+import dns from 'node:dns/promises';
 
 const BLOCKED_HOSTNAMES = new Set([
   'localhost',
@@ -89,4 +90,49 @@ export function validateWebhookUrl(rawUrl, { requireHttps = false } = {}) {
   }
 
   return { valid: true, url: parsed.toString() };
+}
+
+/**
+ * Revalidate webhook destination at delivery time, including DNS resolution
+ * against private, loopback, link-local, or reserved IP ranges (DNS rebinding guard).
+ */
+export async function validateWebhookDestination(
+  rawUrl,
+  { requireHttps = false, dnsLookupImpl = dns.lookup } = {}
+) {
+  const staticCheck = validateWebhookUrl(rawUrl, { requireHttps });
+  if (!staticCheck.valid) {
+    return staticCheck;
+  }
+
+  const parsed = new URL(staticCheck.url);
+  const cleanHost = parsed.hostname.toLowerCase().replace(/^\[|\]$/g, '');
+  if (net.isIP(cleanHost)) {
+    return staticCheck;
+  }
+
+  let resolved;
+  try {
+    resolved = await dnsLookupImpl(cleanHost, { all: true });
+  } catch (err) {
+    return {
+      valid: false,
+      reason: `Webhook destination DNS resolution failed: ${err?.message || 'lookup error'}`
+    };
+  }
+
+  if (!Array.isArray(resolved) || resolved.length === 0) {
+    return { valid: false, reason: 'Webhook destination resolved to no IP addresses' };
+  }
+
+  for (const record of resolved) {
+    if (isPrivateOrReservedIp(record.address)) {
+      return {
+        valid: false,
+        reason: 'Webhook destination resolved to a private or reserved IP address'
+      };
+    }
+  }
+
+  return { valid: true, url: staticCheck.url, resolvedAddresses: resolved.map((r) => r.address) };
 }

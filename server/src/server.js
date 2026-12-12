@@ -1,8 +1,10 @@
 import 'dotenv/config';
+import http from 'node:http';
 import { loadConfig } from './config/env.js';
 import { connectDatabase, disconnectDatabase } from './config/database.js';
 import { createLogger } from './shared/logger.js';
 import { createApp } from './app.js';
+import { createSocketServer } from './modules/notifications/socketServer.js';
 
 async function startServer() {
   const config = loadConfig(process.env);
@@ -10,14 +12,22 @@ async function startServer() {
 
   await connectDatabase(config.mongodbUri, logger);
 
-  const { app } = createApp(config, { logger });
-  const server = app.listen(config.port, () => {
-    logger.info({ port: config.port }, 'AgentConnect API server listening');
+  const httpServer = http.createServer();
+  const socketServer = createSocketServer(httpServer, config, { logger });
+  const { app, notificationQueue } = createApp(config, { logger, socketServer });
+  httpServer.on('request', app);
+
+  httpServer.listen(config.port, () => {
+    logger.info({ port: config.port }, 'AgentConnect API & Socket.IO server listening');
   });
 
   const shutdown = async (signal) => {
     logger.info({ signal }, 'Graceful shutdown initiated');
-    server.close(async () => {
+    httpServer.close(async () => {
+      await socketServer.close();
+      if (notificationQueue) {
+        await notificationQueue.close();
+      }
       await disconnectDatabase(logger);
       process.exit(0);
     });

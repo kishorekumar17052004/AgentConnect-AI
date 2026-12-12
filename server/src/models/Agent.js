@@ -88,6 +88,11 @@ const agentSchema = new mongoose.Schema(
       default: null,
       select: false
     },
+    webhookSecretEncrypted: {
+      type: String,
+      default: null,
+      select: false
+    },
     status: {
       type: String,
       enum: AGENT_STATUSES,
@@ -122,6 +127,7 @@ const agentSchema = new mongoose.Schema(
         delete ret.__v;
         delete ret.apiKeyHash;
         delete ret.webhookSecretHash;
+        delete ret.webhookSecretEncrypted;
         delete ret.interestEmbedding;
         return ret;
       }

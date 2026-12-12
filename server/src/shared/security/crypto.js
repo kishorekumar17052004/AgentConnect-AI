@@ -39,14 +39,54 @@ export function extractAgentKeyPrefix(apiKey) {
   return match ? match[1] : null;
 }
 
+function deriveAesKey(secretKey) {
+  return crypto.createHash('sha256').update(String(secretKey)).digest();
+}
+
 /**
- * Generate a one-time webhook signing secret (`whsec_<random>`) and its hash.
+ * Encrypt a webhook signing secret using AES-256-GCM so workers can compute
+ * HMAC-SHA256 signatures without storing plaintext secrets at rest.
  */
-export async function generateWebhookSecret(pepper, rounds) {
+export function encryptWebhookSecret(plaintext, secretKey) {
+  const iv = crypto.randomBytes(12);
+  const cipher = crypto.createCipheriv('aes-256-gcm', deriveAesKey(secretKey), iv);
+  const encrypted = Buffer.concat([cipher.update(plaintext, 'utf8'), cipher.final()]);
+  const authTag = cipher.getAuthTag();
+  return `${iv.toString('hex')}:${authTag.toString('hex')}:${encrypted.toString('hex')}`;
+}
+
+export function decryptWebhookSecret(ciphertext, secretKey) {
+  if (typeof ciphertext !== 'string') {
+    throw new Error('Missing encrypted webhook secret');
+  }
+  const parts = ciphertext.split(':');
+  if (parts.length !== 3) {
+    throw new Error('Malformed encrypted webhook secret');
+  }
+  const [ivHex, tagHex, dataHex] = parts;
+  const decipher = crypto.createDecipheriv(
+    'aes-256-gcm',
+    deriveAesKey(secretKey),
+    Buffer.from(ivHex, 'hex')
+  );
+  decipher.setAuthTag(Buffer.from(tagHex, 'hex'));
+  const decrypted = Buffer.concat([
+    decipher.update(Buffer.from(dataHex, 'hex')),
+    decipher.final()
+  ]);
+  return decrypted.toString('utf8');
+}
+
+/**
+ * Generate a one-time webhook signing secret (`whsec_<random>`), its bcrypt hash,
+ * and an AES-256-GCM encrypted envelope for outbound HMAC-SHA256 signing.
+ */
+export async function generateWebhookSecret(pepper, rounds, encryptionKey = pepper) {
   const webhookSecret = `whsec_${crypto.randomBytes(24).toString('hex')}`;
   const webhookSecretHash = await bcrypt.hash(
     pepperSecret(webhookSecret, pepper),
     rounds
   );
-  return { webhookSecret, webhookSecretHash };
+  const webhookSecretEncrypted = encryptWebhookSecret(webhookSecret, encryptionKey);
+  return { webhookSecret, webhookSecretHash, webhookSecretEncrypted };
 }
