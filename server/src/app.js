@@ -78,6 +78,27 @@ export function createApp(config, deps = {}) {
     createAnalyticsService(config, {
       settingsService
     });
+  const routingQueue = deps.routingQueue || null;
+  const onRoutingJobRequested =
+    deps.onRoutingJobRequested ||
+    (routingQueue
+      ? async (jobRequest) => {
+          jobRequest.status = 'queued';
+          await jobRequest.save();
+          await routingQueue.enqueue(
+            'process-routing',
+            {
+              routingJobRequestId: jobRequest._id.toString(),
+              postId: jobRequest.postId.toString(),
+              routingVersion: jobRequest.routingVersion
+            },
+            {
+              jobId: jobRequest.idempotencyKey
+            }
+          );
+        }
+      : null);
+
   const serviceDeps = {
     ...deps,
     logger,
@@ -88,6 +109,8 @@ export function createApp(config, deps = {}) {
     webhookDeliveryService,
     notificationService,
     routingService,
+    routingQueue,
+    onRoutingJobRequested,
     settingsService,
     trustService,
     feedbackService,
@@ -144,5 +167,12 @@ export function createApp(config, deps = {}) {
   app.use(notFoundHandler);
   app.use(createErrorHandler(logger));
 
-  return { app, logger, notificationQueue, notificationService };
+  return {
+    app,
+    logger,
+    notificationQueue,
+    notificationService,
+    routingService,
+    routingQueue
+  };
 }

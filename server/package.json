@@ -11,7 +11,8 @@
     "test": "node --test tests/*.test.js",
     "vector:index": "node src/scripts/ensureVectorIndex.js",
     "embeddings:compare": "node src/scripts/compareEmbeddings.js",
-    "routing:evaluate": "node src/scripts/evaluateRouting.js"
+    "routing:evaluate": "node src/scripts/evaluateRouting.js",
+    "e2e:benchmark": "node src/scripts/benchmarkE2E.js"
   },
   "dependencies": {
     "bcrypt": "^5.1.1",

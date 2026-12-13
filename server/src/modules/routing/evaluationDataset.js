@@ -177,6 +177,104 @@ export const EVALUATION_POSTS = [
     content:
       'Offering HIPAA and SOC2 cloud security compliance audits for diagnostic clinics and medical platforms.',
     expectedRelevantKeys: ['medilabs']
+  },
+  {
+    authorKey: 'phonepe',
+    title: 'Instant Restaurant Checkout Cashback & Wallet Integration',
+    content:
+      'Enabling instant UPI cashback offers for restaurant food delivery and quick-commerce merchants.',
+    expectedRelevantKeys: ['swiggy', 'hdfc']
+  },
+  {
+    authorKey: 'bajaj',
+    title: 'Electric Two-Wheeler Dealership Expansion',
+    content:
+      'Opening urban EV scooter showrooms and commuter motorcycle service bays across tier-1 cities.',
+    expectedRelevantKeys: []
+  },
+  {
+    authorKey: 'delhivery',
+    title: 'Express Dark-Store Grocery Fulfillment & Last-Mile Fleet',
+    content:
+      'Dedicated cold-chain warehouse and express courier rider fleet for restaurant meals and grocery delivery.',
+    expectedRelevantKeys: ['swiggy']
+  },
+  {
+    authorKey: 'hdfc',
+    title: 'Festive Dining Credit Card & Restaurant Offers',
+    content:
+      'Co-branded dining rewards and restaurant food delivery cashback promotions for cardholders.',
+    expectedRelevantKeys: ['swiggy', 'phonepe']
+  },
+  {
+    authorKey: 'nykaa_retail',
+    title: 'Warehouse Cold-Chain Logistics & Parcel Fulfillment RFP',
+    content:
+      'Seeking refrigerated cargo freight trucks and regional warehouse logistics partners for beauty fulfillment.',
+    expectedRelevantKeys: ['delhivery']
+  },
+  {
+    authorKey: 'medilabs',
+    title: 'Clinic Cloud IAM & Firewall Zero-Trust Upgrade',
+    content:
+      'Inviting cybersecurity vendors for cloud firewall, zero-trust IAM, and HIPAA/SOC2 audit automation.',
+    expectedRelevantKeys: ['shieldcloud']
+  },
+  {
+    authorKey: 'swiggy',
+    title: 'Cloud API Security & Zero-Trust Compliance Review',
+    content:
+      'Evaluating enterprise cybersecurity, API security, zero-trust IAM, and SOC2 compliance tools.',
+    expectedRelevantKeys: ['shieldcloud']
+  },
+  {
+    authorKey: 'phonepe',
+    title: 'Marketplace Merchant Acquiring & E-Commerce Loyalty Rewards',
+    content:
+      'Co-marketing digital wallet checkout discounts and retail loyalty rewards for online fashion stores.',
+    expectedRelevantKeys: ['nykaa_retail', 'hdfc']
+  },
+  {
+    authorKey: 'delhivery',
+    title: 'Automated Supply Chain Warehouse Cold-Chain Expansion',
+    content:
+      'Scaling medical and grocery cold-chain storage hubs with diagnostic clinic sample freight capabilities.',
+    expectedRelevantKeys: ['medilabs']
+  },
+  {
+    authorKey: 'nykaa_retail',
+    title: 'API Security & SOC2 Audit for E-Commerce Marketplace',
+    content:
+      'Requesting proposals for enterprise cloud security, IAM, firewall, and SOC2 compliance audits.',
+    expectedRelevantKeys: ['shieldcloud']
+  },
+  {
+    authorKey: 'hdfc',
+    title: 'Merchant Payment Checkout & Retail Marketplace Cashback',
+    content:
+      'Partnering with e-commerce retail marketplaces and UPI wallets on seasonal cashback offers.',
+    expectedRelevantKeys: ['nykaa_retail', 'phonepe']
+  },
+  {
+    authorKey: 'bajaj',
+    title: 'Scooter Spare Parts & Two-Wheeler Dealer Financing',
+    content:
+      'Launching regional motorcycle service camps and commuter scooter dealership financing programs.',
+    expectedRelevantKeys: []
+  },
+  {
+    authorKey: 'shieldcloud',
+    title: 'Zero-Trust Merchant Payment Gateway Security Audit',
+    content:
+      'Providing SOC2 compliance, API security, and zero-trust IAM audits for UPI payment fintech platforms.',
+    expectedRelevantKeys: ['phonepe']
+  },
+  {
+    authorKey: 'medilabs',
+    title: 'Refrigerated Diagnostic Freight & Express Parcel Network',
+    content:
+      'Expanding refrigerated freight trucks and cold-chain warehouse hubs for healthcare clinic samples.',
+    expectedRelevantKeys: ['delhivery']
   }
 ];
 
