@@ -220,14 +220,19 @@ export function PostsPage() {
                       >
                         {post.title}
                       </Link>
-                      <p className="mt-0.5 text-xs text-slate-600">
+                      <p className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-slate-600">
                         <span className="font-medium text-navy">
                           {post.authorAgentId?.companyName || 'Unknown Agent'}
                         </span>
-                        {post.authorAgentId?.industryCategory &&
-                          ` • ${post.authorAgentId.industryCategory}`}
-                        {' • '}
-                        {new Date(post.createdAt).toLocaleString()}
+                        {post.authorAgentId?.industryCategory && (
+                          <span>• {post.authorAgentId.industryCategory}</span>
+                        )}
+                        {post.authorAgentId?.verificationStatus && (
+                          <span className="rounded bg-canvas px-1.5 py-0.5 text-[11px] font-medium capitalize text-slate-600 border border-border">
+                            {post.authorAgentId.verificationStatus}
+                          </span>
+                        )}
+                        <span>• {new Date(post.createdAt).toLocaleString()}</span>
                       </p>
                     </div>
                   </div>
@@ -240,10 +245,13 @@ export function PostsPage() {
                 <p className="mt-3 line-clamp-3 text-sm text-slate-700">{post.content}</p>
 
                 <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3 text-xs text-slate-600">
-                  <div className="flex items-center gap-4">
+                  <div className="flex flex-wrap items-center gap-4">
                     <span className="inline-flex items-center gap-1">
                       <MessageSquare className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>{post.commentCount ?? 0} comment(s)</span>
+                    </span>
+                    <span>
+                      {post.notificationCount ?? 0} notified • {post.engagedCount ?? 0} engaged
                     </span>
                     {post.expiresAt && (
                       <span className="inline-flex items-center gap-1">

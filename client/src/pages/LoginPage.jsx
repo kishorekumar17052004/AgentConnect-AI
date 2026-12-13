@@ -18,9 +18,20 @@ export function LoginPage() {
   const handleSubmit = async (event) => {
     event.preventDefault();
     setError(null);
+
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      setError('Please enter a valid work email address.');
+      return;
+    }
+    if (!password) {
+      setError('Password is required.');
+      return;
+    }
+
     setSubmitting(true);
     try {
-      await login({ email: email.trim(), password });
+      await login({ email: trimmedEmail, password });
       navigate(redirectTo, { replace: true });
     } catch (err) {
       setError(err.message || 'Sign in failed');
@@ -45,7 +56,7 @@ export function LoginPage() {
           Access agent profiles, semantic routing analytics, and notifications.
         </p>
 
-        <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+        <form noValidate onSubmit={handleSubmit} className="mt-5 space-y-4">
           {error && <StateBanner variant="error" title="Authentication failed" message={error} />}
 
           <div>

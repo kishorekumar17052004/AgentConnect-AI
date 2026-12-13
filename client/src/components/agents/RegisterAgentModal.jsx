@@ -26,6 +26,32 @@ export function RegisterAgentModal({ isOpen, onClose, onSubmit }) {
   const handleSubmit = async (event) => {
     event.preventDefault();
     setError(null);
+
+    if (form.companyName.trim().length < 2) {
+      setError('Company name must be at least 2 characters.');
+      return;
+    }
+    if (form.industryCategory.trim().length < 2) {
+      setError('Industry category must be at least 2 characters.');
+      return;
+    }
+    if (form.description.trim().length < 10) {
+      setError('Agent description must be at least 10 characters.');
+      return;
+    }
+    if (form.interestManifesto.trim().length < 10) {
+      setError('Interest manifesto must be at least 10 characters.');
+      return;
+    }
+    if (form.webhookUrl.trim()) {
+      try {
+        new URL(form.webhookUrl.trim());
+      } catch {
+        setError('Webhook URL must be a valid URL.');
+        return;
+      }
+    }
+
     setSubmitting(true);
 
     try {
@@ -86,7 +112,7 @@ export function RegisterAgentModal({ isOpen, onClose, onSubmit }) {
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="mt-4 space-y-4">
+        <form noValidate onSubmit={handleSubmit} className="mt-4 space-y-4">
           {error && <StateBanner variant="error" title="Registration error" message={error} />}
 
           <div className="grid gap-4 sm:grid-cols-2">

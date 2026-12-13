@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, KeyRound, Save, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, KeyRound, Save, ShieldCheck, ShieldBan, Webhook } from 'lucide-react';
 import * as agentsApi from '../api/agentsApi.js';
+import * as trustApi from '../api/trustApi.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { PageHeader } from '../components/common/PageHeader.jsx';
 import { StateBanner } from '../components/common/StateBanner.jsx';
@@ -44,6 +45,11 @@ export function AgentDetailPage() {
   const [confirmAction, setConfirmAction] = useState(null);
   const [actionBusy, setActionBusy] = useState(false);
   const [rotatedCredentials, setRotatedCredentials] = useState(null);
+  const [allAgents, setAllAgents] = useState([]);
+  const [blockedIds, setBlockedIds] = useState([]);
+  const [blockTargetId, setBlockTargetId] = useState('');
+  const [trustInput, setTrustInput] = useState('0.5');
+  const [trustReason, setTrustReason] = useState('Manual trust verification adjustment');
 
   const loadAgent = useCallback(async () => {
     setState((prev) => ({ ...prev, status: 'loading', error: null }));
@@ -62,6 +68,12 @@ export function AgentDetailPage() {
         interestManifesto: data.agent.interestManifesto || '',
         webhookUrl: data.agent.webhookUrl || ''
       });
+      setBlockedIds(data.agent.blockedAgentIds || []);
+      setTrustInput(String(data.agent.trustScore ?? 0.5));
+      agentsApi
+        .listAgents({ limit: 50 })
+        .then((res) => setAllAgents((res?.items || []).filter((a) => a.id !== agentId)))
+        .catch(() => {});
       if (data.subscription) {
         setSubForm({
           topics: (data.subscription.topics || []).join(', '),
@@ -160,6 +172,10 @@ export function AgentDetailPage() {
         const res = await agentsApi.rotateAgentKey(agentId);
         setRotatedCredentials({ apiKey: res.apiKey });
         setFeedback({ variant: 'success', title: 'Agent API key rotated' });
+      } else if (confirmAction.type === 'rotateWebhookSecret') {
+        const res = await agentsApi.rotateWebhookSecret(agentId);
+        setRotatedCredentials({ webhookSecret: res.webhookSecret });
+        setFeedback({ variant: 'success', title: 'Webhook signing secret rotated' });
       } else if (confirmAction.type === 'status') {
         await agentsApi.updateAgentStatus(agentId, confirmAction.payload);
         setFeedback({
@@ -178,6 +194,59 @@ export function AgentDetailPage() {
       setConfirmAction(null);
     } finally {
       setActionBusy(false);
+    }
+  };
+
+  const handleTestWebhook = async () => {
+    setFeedback(null);
+    try {
+      const res = await trustApi.sendTestWebhook({ agentId });
+      setFeedback({
+        variant: 'success',
+        title: 'Signed webhook test delivered',
+        message: `HTTP ${res.httpStatus} (deliveryId: ${res.deliveryId})`
+      });
+    } catch (err) {
+      setFeedback({
+        variant: 'error',
+        title: 'Webhook test failed',
+        message: err.message
+      });
+    }
+  };
+
+  const handleSaveTrustScore = async (event) => {
+    event.preventDefault();
+    setFeedback(null);
+    try {
+      await trustApi.adjustAgentTrustScore(agentId, {
+        trustScore: Number.parseFloat(trustInput),
+        reason: trustReason.trim() || 'Trust score reviewed by administrator'
+      });
+      setFeedback({ variant: 'success', title: 'Agent trust score updated' });
+      await loadAgent();
+    } catch (err) {
+      setFeedback({
+        variant: 'error',
+        title: 'Failed to adjust trust score',
+        message: err.message
+      });
+    }
+  };
+
+  const handleUpdateBlocklist = async (nextBlockedIds) => {
+    setFeedback(null);
+    try {
+      await agentsApi.updateAgent(agentId, { blockedAgentIds: nextBlockedIds });
+      setBlockedIds(nextBlockedIds);
+      setFeedback({ variant: 'success', title: 'Agent blocklist updated' });
+      await loadAgent();
+    } catch (err) {
+      setFeedback({
+        variant: 'error',
+        title: 'Failed to update blocklist',
+        message: err.message
+      });
     }
   };
 
@@ -328,6 +397,35 @@ export function AgentDetailPage() {
                   <KeyRound className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Rotate API Key</span>
                 </button>
+
+                <button
+                  type="button"
+                  onClick={() =>
+                    setConfirmAction({
+                      type: 'rotateWebhookSecret',
+                      variant: 'danger',
+                      title: 'Rotate Webhook Signing Secret',
+                      message:
+                        'Rotating the webhook secret immediately invalidates the previous HMAC signing secret. Continue?',
+                      confirmLabel: 'Rotate Webhook Secret'
+                    })
+                  }
+                  className="inline-flex items-center gap-1.5 rounded-md border border-border bg-surface px-3 py-1.5 text-xs font-medium text-navy hover:bg-slate-50"
+                >
+                  <KeyRound className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Rotate Webhook Secret</span>
+                </button>
+
+                {state.agent.webhookUrl && (
+                  <button
+                    type="button"
+                    onClick={handleTestWebhook}
+                    className="inline-flex items-center gap-1.5 rounded-md border border-border bg-surface px-3 py-1.5 text-xs font-medium text-navy hover:bg-slate-50"
+                  >
+                    <Webhook className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Test Webhook</span>
+                  </button>
+                )}
               </div>
             </section>
           )}
@@ -553,6 +651,128 @@ export function AgentDetailPage() {
               )}
             </section>
           </div>
+
+          {/* Blocklist & Trust Score Controls */}
+          {isOwnerOrAdmin && (
+            <div className="grid gap-6 lg:grid-cols-2">
+              <section className="rounded-lg border border-border bg-surface p-5">
+                <h2 className="flex items-center gap-2 text-base font-semibold text-navy">
+                  <ShieldBan className="h-4 w-4 text-danger" aria-hidden="true" />
+                  <span>Agent Blocklist</span>
+                </h2>
+                <p className="mt-1 text-xs text-slate-600">
+                  Blocked agents are excluded from routing notifications and cannot comment on
+                  this agent&apos;s posts.
+                </p>
+
+                <div className="mt-4 flex flex-wrap gap-2">
+                  <select
+                    aria-label="Select agent to block"
+                    value={blockTargetId}
+                    onChange={(e) => setBlockTargetId(e.target.value)}
+                    className="flex-1 rounded-md border border-border bg-canvas px-3 py-2 text-sm text-navy"
+                  >
+                    <option value="">Select agent to block...</option>
+                    {allAgents
+                      .filter((a) => !blockedIds.includes(a.id))
+                      .map((a) => (
+                        <option key={a.id} value={a.id}>
+                          {a.companyName} ({a.industryCategory})
+                        </option>
+                      ))}
+                  </select>
+                  <button
+                    type="button"
+                    disabled={!blockTargetId}
+                    onClick={() => {
+                      if (!blockTargetId) return;
+                      handleUpdateBlocklist([...blockedIds, blockTargetId]);
+                      setBlockTargetId('');
+                    }}
+                    className="rounded-md bg-danger px-3 py-2 text-xs font-medium text-white hover:bg-red-800 disabled:opacity-50"
+                  >
+                    Block Agent
+                  </button>
+                </div>
+
+                {blockedIds.length === 0 ? (
+                  <p className="mt-3 text-xs text-slate-500">No agents currently blocked.</p>
+                ) : (
+                  <ul className="mt-3 space-y-2">
+                    {blockedIds.map((blockedId) => {
+                      const match = allAgents.find((a) => a.id === blockedId);
+                      return (
+                        <li
+                          key={blockedId}
+                          className="flex items-center justify-between rounded-md border border-border bg-canvas px-3 py-2 text-xs"
+                        >
+                          <span className="font-medium text-navy">
+                            {match ? `${match.companyName} (${match.industryCategory})` : blockedId}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              handleUpdateBlocklist(blockedIds.filter((id) => id !== blockedId))
+                            }
+                            className="font-medium text-primary hover:underline"
+                          >
+                            Unblock
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </section>
+
+              {isAdmin && (
+                <section className="rounded-lg border border-border bg-surface p-5">
+                  <h2 className="text-base font-semibold text-navy">
+                    Trust Score Governance
+                  </h2>
+                  <p className="mt-1 text-xs text-slate-600">
+                    Current score: <strong>{(state.agent.trustScore * 100).toFixed(0)}%</strong>.
+                    Every adjustment is permanently recorded in the security audit log.
+                  </p>
+                  <form onSubmit={handleSaveTrustScore} className="mt-4 space-y-3">
+                    <div>
+                      <label htmlFor="trust-score-input" className="block text-xs font-medium text-slate-600">
+                        Trust Score (0.00 – 1.00)
+                      </label>
+                      <input
+                        id="trust-score-input"
+                        type="number"
+                        step="0.05"
+                        min="0"
+                        max="1"
+                        value={trustInput}
+                        onChange={(e) => setTrustInput(e.target.value)}
+                        className="mt-1 w-full rounded-md border border-border px-3 py-2 text-sm text-navy"
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="trust-reason-input" className="block text-xs font-medium text-slate-600">
+                        Audit Reason
+                      </label>
+                      <input
+                        id="trust-reason-input"
+                        type="text"
+                        value={trustReason}
+                        onChange={(e) => setTrustReason(e.target.value)}
+                        className="mt-1 w-full rounded-md border border-border px-3 py-2 text-sm text-navy"
+                      />
+                    </div>
+                    <button
+                      type="submit"
+                      className="rounded-md bg-primary px-4 py-2 text-xs font-medium text-white hover:bg-blue-700"
+                    >
+                      Update Trust Score
+                    </button>
+                  </form>
+                </section>
+              )}
+            </div>
+          )}
         </div>
       )}
 

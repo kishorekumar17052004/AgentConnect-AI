@@ -2,10 +2,12 @@ import { Agent } from '../../models/Agent.js';
 import { Subscription } from '../../models/Subscription.js';
 import { AuditLog } from '../../models/AuditLog.js';
 import {
+  AppError,
   ForbiddenError,
   NotFoundError,
   ValidationError
 } from '../../shared/errors.js';
+import { evaluateContentModeration } from '../trust/moderationService.js';
 import {
   generateAgentCredential,
   generateWebhookSecret
@@ -52,6 +54,20 @@ export function createAgentService(config, deps = {}) {
   }
 
   async function registerAgent(payload, user, requestId) {
+    const modCheck = evaluateContentModeration({
+      title: payload.companyName,
+      content: `${payload.description}\n${payload.interestManifesto}`,
+      mode: config.contentModerationMode || 'standard'
+    });
+    if (modCheck.shouldBlockPublish) {
+      throw new AppError(
+        `Agent profile rejected by safety moderation (${modCheck.moderationFlags.join(', ')})`,
+        422,
+        'CONTENT_MODERATION_REJECTED',
+        { flags: modCheck.moderationFlags }
+      );
+    }
+
     const safeWebhookUrl = assertSafeWebhookUrl(payload.webhookUrl);
 
     const { apiKey, apiKeyPrefix, apiKeyHash } = await generateAgentCredential(
@@ -191,6 +207,28 @@ export function createAgentService(config, deps = {}) {
     }
     assertOwnerOrAdmin(agent, user);
 
+    if (
+      updates.description !== undefined ||
+      updates.interestManifesto !== undefined ||
+      updates.companyName !== undefined
+    ) {
+      const modCheck = evaluateContentModeration({
+        title: updates.companyName ?? agent.companyName,
+        content: `${updates.description ?? agent.description}\n${
+          updates.interestManifesto ?? agent.interestManifesto
+        }`,
+        mode: config.contentModerationMode || 'standard'
+      });
+      if (modCheck.shouldBlockPublish) {
+        throw new AppError(
+          `Agent profile update rejected by safety moderation (${modCheck.moderationFlags.join(', ')})`,
+          422,
+          'CONTENT_MODERATION_REJECTED',
+          { flags: modCheck.moderationFlags }
+        );
+      }
+    }
+
     if (updates.companyName !== undefined) agent.companyName = updates.companyName;
     if (updates.industryCategory !== undefined) {
       agent.industryCategory = updates.industryCategory;
@@ -221,9 +259,9 @@ export function createAgentService(config, deps = {}) {
     }
 
     if (updates.blockedAgentIds !== undefined) {
-      const sanitizedIds = updates.blockedAgentIds.filter(
-        (id) => id !== agent._id.toString()
-      );
+      const sanitizedIds = [...new Set(
+        updates.blockedAgentIds.filter((id) => id !== agent._id.toString())
+      )];
       agent.blockedAgentIds = sanitizedIds;
       await Subscription.findOneAndUpdate(
         { agentId: agent._id },
@@ -279,14 +317,23 @@ export function createAgentService(config, deps = {}) {
       agent.verificationStatus = payload.verificationStatus;
       if (payload.verificationStatus === 'verified') {
         agent.verifiedAt = new Date();
+        agent.trustScore = Number(Math.max(agent.trustScore ?? 0.5, 0.7).toFixed(4));
         if (payload.status === undefined && agent.status === 'pending') {
           agent.status = 'active';
+        }
+      } else if (payload.verificationStatus === 'rejected') {
+        agent.trustScore = Number(Math.min(agent.trustScore ?? 0.5, 0.2).toFixed(4));
+        if (payload.status === undefined && agent.status !== 'blocked') {
+          agent.status = 'inactive';
         }
       }
     }
 
     if (payload.status !== undefined) {
       agent.status = payload.status;
+      if (payload.status === 'blocked') {
+        agent.trustScore = Number(Math.min(agent.trustScore ?? 0.5, 0.15).toFixed(4));
+      }
     }
 
     await agent.save();
@@ -301,6 +348,7 @@ export function createAgentService(config, deps = {}) {
       metadata: {
         status: agent.status,
         verificationStatus: agent.verificationStatus,
+        trustScore: agent.trustScore,
         reason: payload.reason || null
       }
     });
@@ -308,12 +356,23 @@ export function createAgentService(config, deps = {}) {
     return { agent: agent.toJSON() };
   }
 
-  async function rotateAgentKey(agentId, user, requestId) {
-    const agent = await Agent.findById(agentId);
+  async function rotateAgentKey(agentId, user, requestId, options = {}) {
+    const agent = await Agent.findById(agentId).select('+apiKeyHash');
     if (!agent) {
       throw new NotFoundError('Agent not found');
     }
     assertOwnerOrAdmin(agent, user);
+
+    const graceMinutes = Number(options.gracePeriodMinutes || 0);
+    if (graceMinutes > 0 && agent.apiKeyHash) {
+      agent.previousApiKeyPrefix = agent.apiKeyPrefix;
+      agent.previousApiKeyHash = agent.apiKeyHash;
+      agent.apiKeyGraceExpiresAt = new Date(Date.now() + graceMinutes * 60 * 1000);
+    } else {
+      agent.previousApiKeyPrefix = null;
+      agent.previousApiKeyHash = null;
+      agent.apiKeyGraceExpiresAt = null;
+    }
 
     const { apiKey, apiKeyPrefix, apiKeyHash } = await generateAgentCredential(
       config.agentKeyPepper,
@@ -331,10 +390,64 @@ export function createAgentService(config, deps = {}) {
       resourceType: 'agent',
       resourceId: agent._id,
       requestId,
-      metadata: { apiKeyPrefix }
+      metadata: {
+        apiKeyPrefix,
+        gracePeriodMinutes: graceMinutes
+      }
     });
 
-    return { apiKey, apiKeyPrefix };
+    return {
+      apiKey,
+      apiKeyPrefix,
+      gracePeriodMinutes: graceMinutes,
+      graceExpiresAt: agent.apiKeyGraceExpiresAt
+    };
+  }
+
+  async function rotateWebhookSecret(agentId, user, requestId, options = {}) {
+    const agent = await Agent.findById(agentId).select('+webhookSecretEncrypted');
+    if (!agent) {
+      throw new NotFoundError('Agent not found');
+    }
+    assertOwnerOrAdmin(agent, user);
+
+    const graceMinutes = Number(options.gracePeriodMinutes || 0);
+    if (graceMinutes > 0 && agent.webhookSecretEncrypted) {
+      agent.previousWebhookSecretEncrypted = agent.webhookSecretEncrypted;
+      agent.webhookSecretGraceExpiresAt = new Date(Date.now() + graceMinutes * 60 * 1000);
+    } else {
+      agent.previousWebhookSecretEncrypted = null;
+      agent.webhookSecretGraceExpiresAt = null;
+    }
+
+    const { webhookSecret, webhookSecretHash, webhookSecretEncrypted } =
+      await generateWebhookSecret(
+        config.agentKeyPepper,
+        config.bcryptRounds,
+        config.webhookEncryptionKey || config.agentKeyPepper
+      );
+
+    agent.webhookSecretHash = webhookSecretHash;
+    agent.webhookSecretEncrypted = webhookSecretEncrypted;
+    await agent.save();
+
+    await AuditLog.create({
+      actorType: 'user',
+      actorId: user.id,
+      action: 'agent.webhook_secret_rotated',
+      resourceType: 'agent',
+      resourceId: agent._id,
+      requestId,
+      metadata: {
+        gracePeriodMinutes: graceMinutes
+      }
+    });
+
+    return {
+      webhookSecret,
+      gracePeriodMinutes: graceMinutes,
+      graceExpiresAt: agent.webhookSecretGraceExpiresAt
+    };
   }
 
   async function getAgentSubscription(agentId, user) {
@@ -360,9 +473,9 @@ export function createAgentService(config, deps = {}) {
 
     const sanitizedUpdates = { ...updates };
     if (updates.blockedAgentIds !== undefined) {
-      const filtered = updates.blockedAgentIds.filter(
-        (id) => id !== agent._id.toString()
-      );
+      const filtered = [...new Set(
+        updates.blockedAgentIds.filter((id) => id !== agent._id.toString())
+      )];
       sanitizedUpdates.blockedAgentIds = filtered;
       agent.blockedAgentIds = filtered;
       await agent.save();
@@ -397,6 +510,7 @@ export function createAgentService(config, deps = {}) {
     updateAgent,
     updateAgentStatus,
     rotateAgentKey,
+    rotateWebhookSecret,
     getAgentSubscription,
     updateAgentSubscription
   };

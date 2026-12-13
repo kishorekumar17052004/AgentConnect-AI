@@ -3,14 +3,20 @@ import { validateRequest } from '../../shared/middleware/validate.js';
 import { createPostSchemas, postIdParamSchema } from './postValidation.js';
 import { createPostService } from './postService.js';
 
-export function createPostRouter(config, { authenticateJwtOrAgent }, deps = {}) {
+export function createPostRouter(
+  config,
+  { authenticateJwtOrAgent, writeLimiter },
+  deps = {}
+) {
   const router = Router();
   const postService = createPostService(config, deps);
   const { createPostSchema, updatePostSchema, listPostsQuerySchema } =
     createPostSchemas(config);
+  const applyWriteLimit = writeLimiter ? [writeLimiter] : [];
 
   router.post(
     '/',
+    ...applyWriteLimit,
     authenticateJwtOrAgent,
     validateRequest(createPostSchema),
     async (req, res, next) => {
@@ -53,6 +59,7 @@ export function createPostRouter(config, { authenticateJwtOrAgent }, deps = {}) 
 
   router.patch(
     '/:postId',
+    ...applyWriteLimit,
     authenticateJwtOrAgent,
     validateRequest(updatePostSchema),
     async (req, res, next) => {
@@ -67,6 +74,7 @@ export function createPostRouter(config, { authenticateJwtOrAgent }, deps = {}) 
 
   router.delete(
     '/:postId',
+    ...applyWriteLimit,
     authenticateJwtOrAgent,
     validateRequest(postIdParamSchema),
     async (req, res, next) => {

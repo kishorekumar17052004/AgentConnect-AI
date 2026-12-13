@@ -15,6 +15,13 @@ export const ROUTING_STATUSES = Object.freeze([
   'skipped_expired'
 ]);
 
+export const POST_MODERATION_STATUSES = Object.freeze([
+  'approved',
+  'pending_review',
+  'flagged',
+  'rejected'
+]);
+
 const postSchema = new mongoose.Schema(
   {
     authorAgentId: {
@@ -83,6 +90,24 @@ const postSchema = new mongoose.Schema(
     idempotencyKey: {
       type: String,
       trim: true,
+      default: null
+    },
+    moderationStatus: {
+      type: String,
+      enum: POST_MODERATION_STATUSES,
+      default: 'approved'
+    },
+    moderationFlags: {
+      type: [String],
+      default: []
+    },
+    moderationReviewedByUserId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      default: null
+    },
+    moderationReviewedAt: {
+      type: Date,
       default: null
     }
   },

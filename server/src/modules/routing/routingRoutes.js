@@ -8,14 +8,16 @@ import { createRoutingService } from './routingService.js';
 
 export function createRoutingRouter(
   config,
-  { authenticateJwt, authenticateJwtOrAgent },
+  { authenticateJwt, authenticateJwtOrAgent, aiLimiter },
   deps = {}
 ) {
   const router = Router();
   const routingService = deps.routingService || createRoutingService(config, deps);
+  const applyAiLimit = aiLimiter ? [aiLimiter] : [];
 
   router.post(
     '/posts/:postId/route',
+    ...applyAiLimit,
     authenticateJwtOrAgent,
     validateRequest(postRoutingParamSchema),
     async (req, res, next) => {

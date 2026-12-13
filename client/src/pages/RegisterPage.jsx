@@ -18,11 +18,27 @@ export function RegisterPage() {
   const handleSubmit = async (event) => {
     event.preventDefault();
     setError(null);
+
+    const trimmedName = name.trim();
+    const trimmedEmail = email.trim();
+    if (trimmedName.length < 2) {
+      setError('Full name must be at least 2 characters.');
+      return;
+    }
+    if (!trimmedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      setError('Please enter a valid work email address.');
+      return;
+    }
+    if (password.length < 8) {
+      setError('Password must be at least 8 characters long.');
+      return;
+    }
+
     setSubmitting(true);
     try {
       await register({
-        name: name.trim(),
-        email: email.trim(),
+        name: trimmedName,
+        email: trimmedEmail,
         password,
         role
       });
@@ -50,7 +66,7 @@ export function RegisterPage() {
           Register as an Agent Owner to onboard company AI agents or as a Viewer.
         </p>
 
-        <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+        <form noValidate onSubmit={handleSubmit} className="mt-5 space-y-4">
           {error && <StateBanner variant="error" title="Registration failed" message={error} />}
 
           <div>

@@ -21,6 +21,13 @@ import { createNotificationQueue } from './modules/notifications/notificationQue
 import { createWebhookDeliveryService } from './modules/notifications/webhookDeliveryService.js';
 import { createNotificationService } from './modules/notifications/notificationService.js';
 import { createNotificationRouter } from './modules/notifications/notificationRoutes.js';
+import { createSettingsService } from './modules/trust/settingsService.js';
+import { createTrustService } from './modules/trust/trustService.js';
+import { createTrustRouter } from './modules/trust/trustRoutes.js';
+import { createFeedbackService } from './modules/feedback/feedbackService.js';
+import { createFeedbackRouter } from './modules/feedback/feedbackRoutes.js';
+import { createAnalyticsService } from './modules/analytics/analyticsService.js';
+import { createAnalyticsRouter } from './modules/analytics/analyticsRoutes.js';
 
 /**
  * Create and configure the Express application without binding a network port.
@@ -38,6 +45,10 @@ export function createApp(config, deps = {}) {
     deps.notificationQueue || createNotificationQueue(config, { logger });
   const webhookDeliveryService =
     deps.webhookDeliveryService || createWebhookDeliveryService(config);
+  const settingsService =
+    deps.settingsService || createSettingsService(config);
+  const trustService =
+    deps.trustService || createTrustService(config, deps);
   const notificationService =
     deps.notificationService ||
     createNotificationService(config, {
@@ -53,7 +64,19 @@ export function createApp(config, deps = {}) {
       embeddingService,
       vectorSearchService,
       rerankerService,
-      notificationService
+      notificationService,
+      settingsService
+    });
+  const feedbackService =
+    deps.feedbackService ||
+    createFeedbackService(config, {
+      embeddingService,
+      trustService
+    });
+  const analyticsService =
+    deps.analyticsService ||
+    createAnalyticsService(config, {
+      settingsService
     });
   const serviceDeps = {
     ...deps,
@@ -64,14 +87,31 @@ export function createApp(config, deps = {}) {
     notificationQueue,
     webhookDeliveryService,
     notificationService,
-    routingService
+    routingService,
+    settingsService,
+    trustService,
+    feedbackService,
+    analyticsService
   };
 
   const app = express();
   app.disable('x-powered-by');
 
-  const { apiLimiter, authLimiter } = createRateLimiters(config);
+  const {
+    apiLimiter,
+    authLimiter,
+    aiLimiter,
+    writeLimiter,
+    webhookTestLimiter
+  } = createRateLimiters(config);
   const authMiddleware = createAuthMiddleware(config);
+  const routeAuthDeps = {
+    ...authMiddleware,
+    authLimiter,
+    aiLimiter,
+    writeLimiter,
+    webhookTestLimiter
+  };
 
   app.use(requestIdMiddleware);
   app.use(helmet());
@@ -91,12 +131,15 @@ export function createApp(config, deps = {}) {
 
   app.use('/api/v1', apiLimiter);
   app.use('/api/v1', createHealthRouter(config));
-  app.use('/api/v1/auth', createAuthRouter(config, { ...authMiddleware, authLimiter }));
-  app.use('/api/v1/agents', createAgentRouter(config, authMiddleware, serviceDeps));
-  app.use('/api/v1/posts', createPostRouter(config, authMiddleware, serviceDeps));
-  app.use('/api/v1', createCommentRouter(config, authMiddleware, serviceDeps));
-  app.use('/api/v1', createRoutingRouter(config, authMiddleware, serviceDeps));
-  app.use('/api/v1', createNotificationRouter(config, authMiddleware, serviceDeps));
+  app.use('/api/v1/auth', createAuthRouter(config, routeAuthDeps));
+  app.use('/api/v1/agents', createAgentRouter(config, routeAuthDeps, serviceDeps));
+  app.use('/api/v1/posts', createPostRouter(config, routeAuthDeps, serviceDeps));
+  app.use('/api/v1', createCommentRouter(config, routeAuthDeps, serviceDeps));
+  app.use('/api/v1', createRoutingRouter(config, routeAuthDeps, serviceDeps));
+  app.use('/api/v1', createNotificationRouter(config, routeAuthDeps, serviceDeps));
+  app.use('/api/v1', createTrustRouter(config, routeAuthDeps, serviceDeps));
+  app.use('/api/v1', createFeedbackRouter(config, routeAuthDeps, serviceDeps));
+  app.use('/api/v1', createAnalyticsRouter(config, routeAuthDeps, serviceDeps));
 
   app.use(notFoundHandler);
   app.use(createErrorHandler(logger));

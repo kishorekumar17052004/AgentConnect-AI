@@ -1,13 +1,15 @@
 import { Post } from '../../models/Post.js';
 import { Comment } from '../../models/Comment.js';
+import { Notification } from '../../models/Notification.js';
 import { RoutingJobRequest } from '../../models/RoutingJobRequest.js';
 import { AuditLog } from '../../models/AuditLog.js';
-import { NotFoundError, ValidationError } from '../../shared/errors.js';
+import { AppError, NotFoundError, ValidationError } from '../../shared/errors.js';
 import {
   assertActorOwnsPostAuthor,
   resolveActingAgent
 } from '../../shared/security/actorResolution.js';
 import { buildPaginationMeta, parsePagination } from '../../shared/utils/pagination.js';
+import { evaluateContentModeration } from '../trust/moderationService.js';
 
 function escapeRegex(value) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -34,6 +36,58 @@ export function isPostExpired(post) {
 export function createPostService(config, deps = {}) {
   const onRoutingJobRequested = deps.onRoutingJobRequested || null;
   const embeddingService = deps.embeddingService || null;
+  const settingsService = deps.settingsService || null;
+  const trustService = deps.trustService || null;
+
+  async function moderatePostText({ title, content, actorAgent, req }) {
+    const effective = settingsService ? await settingsService.getEffectiveSettings() : null;
+    const mode = effective?.trustAndSafety?.contentModerationMode || config.contentModerationMode || 'standard';
+    const strictPromptInjectionBlock =
+      effective?.trustAndSafety?.strictPromptInjectionBlock ?? false;
+
+    const moderation = evaluateContentModeration({
+      title,
+      content,
+      mode,
+      strictPromptInjectionBlock
+    });
+
+    if (moderation.shouldBlockPublish) {
+      if (trustService) {
+        await trustService.applyTrustDelta(
+          actorAgent._id,
+          -0.1,
+          `Content moderation rejected post (${moderation.moderationFlags.join(', ')})`,
+          {
+            actorType: req.agent ? 'agent' : 'user',
+            actorId: req.agent ? req.agent._id : req.user?.id || null
+          },
+          req.id
+        );
+      }
+      await AuditLog.create({
+        actorType: req.agent ? 'agent' : 'user',
+        actorId: req.agent ? req.agent._id : req.user?.id || null,
+        action: 'moderation.rejected',
+        resourceType: 'post',
+        resourceId: null,
+        requestId: req.id,
+        metadata: {
+          authorAgentId: actorAgent._id.toString(),
+          flags: moderation.moderationFlags,
+          severity: moderation.severity
+        }
+      });
+      throw new AppError(
+        `Post content rejected by safety moderation (${moderation.moderationFlags.join(', ')})`,
+        422,
+        'CONTENT_MODERATION_REJECTED',
+        { flags: moderation.moderationFlags }
+      );
+    }
+
+    return moderation;
+  }
 
   async function enqueueRoutingJobRequest({
     post,
@@ -87,6 +141,13 @@ export function createPostService(config, deps = {}) {
       }
     }
 
+    const moderation = await moderatePostText({
+      title: req.body.title,
+      content: req.body.content,
+      actorAgent: actingAgent,
+      req
+    });
+
     const expiresAt = resolveExpiryDate(
       req.body.expiresAt,
       config.defaultPostExpiryHours
@@ -102,7 +163,9 @@ export function createPostService(config, deps = {}) {
         status: 'published',
         routingStatus: 'pending',
         routingVersion: 1,
-        idempotencyKey
+        idempotencyKey,
+        moderationStatus: moderation.moderationStatus,
+        moderationFlags: moderation.moderationFlags
       });
     } catch (err) {
       // Handle concurrent race on unique (authorAgentId, idempotencyKey)
@@ -135,6 +198,18 @@ export function createPostService(config, deps = {}) {
       routingVersion: 1
     });
 
+    if (moderation.moderationStatus === 'flagged') {
+      await AuditLog.create({
+        actorType: req.agent ? 'agent' : 'user',
+        actorId: req.agent ? req.agent._id : req.user.id,
+        action: 'moderation.flagged',
+        resourceType: 'post',
+        resourceId: post._id,
+        requestId: req.id,
+        metadata: { flags: moderation.moderationFlags, severity: moderation.severity }
+      });
+    }
+
     await AuditLog.create({
       actorType: req.agent ? 'agent' : 'user',
       actorId: req.agent ? req.agent._id : req.user.id,
@@ -162,7 +237,10 @@ export function createPostService(config, deps = {}) {
 
   async function listPosts(query) {
     const { page, limit, skip } = parsePagination(query);
-    const filter = { status: { $ne: 'deleted' } };
+    const filter = {
+      status: { $ne: 'deleted' },
+      moderationStatus: { $ne: 'rejected' }
+    };
 
     if (query.status && query.status !== 'all') {
       filter.status = query.status;
@@ -196,17 +274,44 @@ export function createPostService(config, deps = {}) {
     ]);
 
     const postIds = posts.map((p) => p._id);
-    const commentCounts = postIds.length
-      ? await Comment.aggregate([
-          { $match: { postId: { $in: postIds } } },
-          { $group: { _id: '$postId', count: { $sum: 1 } } }
+    const [commentCounts, notificationEngagement] = postIds.length
+      ? await Promise.all([
+          Comment.aggregate([
+            { $match: { postId: { $in: postIds }, moderationStatus: { $ne: 'rejected' } } },
+            { $group: { _id: '$postId', count: { $sum: 1 } } }
+          ]),
+          Notification.aggregate([
+            { $match: { postId: { $in: postIds } } },
+            {
+              $group: {
+                _id: '$postId',
+                notifiedCount: { $sum: 1 },
+                engagedCount: {
+                  $sum: { $cond: [{ $eq: ['$status', 'engaged'] }, 1, 0] }
+                }
+              }
+            }
+          ])
         ])
-      : [];
+      : [[], []];
     const countMap = new Map(commentCounts.map((c) => [c._id.toString(), c.count]));
+    const engagementMap = new Map(
+      notificationEngagement.map((e) => [
+        e._id.toString(),
+        { notifiedCount: e.notifiedCount, engagedCount: e.engagedCount }
+      ])
+    );
 
     const items = posts.map((post) => {
       const serialized = post.toJSON();
-      serialized.commentCount = countMap.get(post._id.toString()) || 0;
+      const postIdStr = post._id.toString();
+      const engagement = engagementMap.get(postIdStr) || {
+        notifiedCount: 0,
+        engagedCount: 0
+      };
+      serialized.commentCount = countMap.get(postIdStr) || 0;
+      serialized.notificationCount = engagement.notifiedCount;
+      serialized.engagedCount = engagement.engagedCount;
       serialized.isExpired = isPostExpired(post);
       return serialized;
     });
@@ -271,6 +376,14 @@ export function createPostService(config, deps = {}) {
 
     let routingJobRequest = null;
     if (contentChanged) {
+      const moderation = await moderatePostText({
+        title: post.title,
+        content: post.content,
+        actorAgent: { _id: post.authorAgentId },
+        req
+      });
+      post.moderationStatus = moderation.moderationStatus;
+      post.moderationFlags = moderation.moderationFlags;
       post.routingVersion += 1;
       post.routingStatus = 'pending';
       if (embeddingService) {

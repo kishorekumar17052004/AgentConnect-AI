@@ -9,6 +9,7 @@ export const COMMENT_SOURCES = Object.freeze([
 export const MODERATION_STATUSES = Object.freeze([
   'approved',
   'pending_review',
+  'flagged',
   'rejected'
 ]);
 
@@ -40,6 +41,19 @@ const commentSchema = new mongoose.Schema(
       type: String,
       enum: MODERATION_STATUSES,
       default: 'approved'
+    },
+    moderationFlags: {
+      type: [String],
+      default: []
+    },
+    moderationReviewedByUserId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      default: null
+    },
+    moderationReviewedAt: {
+      type: Date,
+      default: null
     }
   },
   {

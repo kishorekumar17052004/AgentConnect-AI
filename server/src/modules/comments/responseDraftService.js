@@ -1,5 +1,9 @@
 import { z } from 'zod';
 import { AppError } from '../../shared/errors.js';
+import {
+  detectPromptInjection,
+  sanitizeUntrustedPromptText
+} from '../../shared/security/promptSecurity.js';
 
 const RETRYABLE_STATUSES = new Set([408, 429, 500, 502, 503, 504]);
 
@@ -174,10 +178,10 @@ function buildDraftPrompt({ post, recipientAgent, authorAgent, topics, tone }) {
   };
 
   const untrustedPost = {
-    authorCompany: authorAgent?.companyName || null,
-    authorIndustry: authorAgent?.industryCategory || null,
-    title: String(post.title || '').slice(0, 200),
-    content: String(post.content || '').slice(0, 3000)
+    authorCompany: sanitizeUntrustedPromptText(authorAgent?.companyName || '', 120) || null,
+    authorIndustry: sanitizeUntrustedPromptText(authorAgent?.industryCategory || '', 80) || null,
+    title: sanitizeUntrustedPromptText(post.title, 200),
+    content: sanitizeUntrustedPromptText(post.content, 3000)
   };
 
   const userMessage = [
@@ -422,6 +426,14 @@ export function createResponseDraftGenerator(config, deps = {}) {
       };
     }
 
+    const injectionScan = detectPromptInjection(`${post.title || ''} ${post.content || ''}`);
+    if (injectionScan.detected && logger) {
+      logger.warn(
+        { postId: post.id || post._id, flags: injectionScan.flags },
+        'Prompt injection pattern detected in incoming post; enclosing as untrusted data'
+      );
+    }
+
     const safetyChecks = evaluateDraftSafety({
       draftText: parsed.draft,
       mentionsOfferOrDiscount: parsed.mentionsOfferOrDiscount,
@@ -430,7 +442,14 @@ export function createResponseDraftGenerator(config, deps = {}) {
         interestManifesto: recipientAgent.interestManifesto,
         topics
       },
-      knownSecrets: [config.llmApiKey, config.agentKeyPepper, config.jwtSecret]
+      knownSecrets: [
+        config.llmApiKey,
+        config.agentKeyPepper,
+        config.jwtSecret,
+        config.webhookEncryptionKey,
+        config.embeddingApiKey,
+        config.rerankerApiKey
+      ]
     });
 
     return {

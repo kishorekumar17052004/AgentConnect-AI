@@ -22,6 +22,16 @@ export const agentIdParamSchema = {
   })
 };
 
+export const rotateCredentialSchema = {
+  params: agentIdParamSchema.params,
+  body: z
+    .object({
+      gracePeriodMinutes: z.coerce.number().int().min(0).max(1440).optional().default(0)
+    })
+    .optional()
+    .default({ gracePeriodMinutes: 0 })
+};
+
 export const registerAgentSchema = {
   body: z.object({
     companyName: z.string().trim().min(2).max(120),

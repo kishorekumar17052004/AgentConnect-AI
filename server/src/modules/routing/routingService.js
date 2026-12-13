@@ -22,19 +22,21 @@ export function createRoutingService(config, deps = {}) {
   const vectorSearchService = deps.vectorSearchService;
   const rerankerService = deps.rerankerService;
   const notificationService = deps.notificationService || null;
+  const settingsService = deps.settingsService || null;
   const logger = deps.logger || null;
 
   /**
    * Stage 1: Hard metadata filtering before vector retrieval and reranking.
    */
-  async function runStage1MetadataFilter(post, authorAgent) {
+  async function runStage1MetadataFilter(post, authorAgent, options = {}) {
     const startedAt = Date.now();
     const authorId = post.authorAgentId.toString();
     const authorIndustry = normalizeIndustry(authorAgent?.industryCategory);
+    const minTrustScore = options.minAgentTrustScore ?? config.minAgentTrustScore ?? 0.2;
 
     const [allCandidates, authorSub] = await Promise.all([
       Agent.find({ _id: { $ne: post.authorAgentId } }).select(
-        '_id companyName industryCategory status verificationStatus blockedAgentIds'
+        '_id companyName industryCategory status verificationStatus trustScore blockedAgentIds'
       ),
       Subscription.findOne({ agentId: post.authorAgentId }).lean()
     ]);
@@ -55,6 +57,7 @@ export function createRoutingService(config, deps = {}) {
     const exclusionBreakdown = {
       inactive: 0,
       unverified: 0,
+      lowTrust: 0,
       blocked: 0,
       optedOut: 0,
       excludedIndustry: 0,
@@ -73,6 +76,11 @@ export function createRoutingService(config, deps = {}) {
 
       if (candidate.verificationStatus !== 'verified') {
         exclusionBreakdown.unverified += 1;
+        continue;
+      }
+
+      if ((candidate.trustScore ?? 0.5) < minTrustScore) {
+        exclusionBreakdown.lowTrust += 1;
         continue;
       }
 
@@ -138,6 +146,12 @@ export function createRoutingService(config, deps = {}) {
       throw new ValidationError(`Cannot route post with status '${post.status}'`);
     }
 
+    if (post.moderationStatus === 'rejected' || post.moderationStatus === 'pending_review') {
+      throw new ValidationError(
+        `Cannot route post with moderationStatus '${post.moderationStatus}'`
+      );
+    }
+
     if (isPostExpired(post)) {
       post.routingStatus = 'skipped_expired';
       await post.save();
@@ -171,8 +185,15 @@ export function createRoutingService(config, deps = {}) {
     try {
       const authorAgent = await Agent.findById(post.authorAgentId).lean();
 
+      const runtimeSettings = settingsService
+        ? await settingsService.getEffectiveSettings()
+        : null;
+
       // Stage 1: Metadata Filtering
-      const stage1 = await runStage1MetadataFilter(post, authorAgent);
+      const stage1 = await runStage1MetadataFilter(post, authorAgent, {
+        minAgentTrustScore:
+          options.minAgentTrustScore ?? runtimeSettings?.trustAndSafety?.minAgentTrustScore
+      });
 
       if (stage1.eligibleAgentIds.length === 0) {
         post.routingStatus = 'completed';
@@ -209,7 +230,7 @@ export function createRoutingService(config, deps = {}) {
         await embeddingService.syncPostEmbedding(post);
       }
 
-      const topK = options.topK ?? config.vectorTopK ?? 50;
+      const topK = options.topK ?? runtimeSettings?.routing?.vectorTopK ?? config.vectorTopK ?? 50;
       const stage2Result = await vectorSearchService.findSimilarAgentsForPost(post, {
         topK,
         eligibleAgentIds: stage1.eligibleAgentIds,
@@ -240,8 +261,16 @@ export function createRoutingService(config, deps = {}) {
 
       // Stage 4: Routing Decision
       const explicitThreshold = options.relevanceThreshold;
-      const baseThreshold = explicitThreshold ?? config.relevanceThreshold ?? 0.75;
-      const maxRecipients = options.maxRecipients ?? config.maxRecipientsPerPost ?? 5;
+      const baseThreshold =
+        explicitThreshold ??
+        runtimeSettings?.routing?.relevanceThreshold ??
+        config.relevanceThreshold ??
+        0.75;
+      const maxRecipients =
+        options.maxRecipients ??
+        runtimeSettings?.routing?.maxRecipientsPerPost ??
+        config.maxRecipientsPerPost ??
+        5;
       const authorIdStr = post.authorAgentId.toString();
 
       const seenCandidates = new Set();

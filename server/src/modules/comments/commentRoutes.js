@@ -11,9 +11,15 @@ import {
 } from './commentValidation.js';
 import { createCommentService } from './commentService.js';
 
-export function createCommentRouter(config, { authenticateJwtOrAgent }, deps = {}) {
+export function createCommentRouter(
+  config,
+  { authenticateJwtOrAgent, aiLimiter, writeLimiter },
+  deps = {}
+) {
   const router = Router();
   const commentService = createCommentService(config, deps);
+  const applyWriteLimit = writeLimiter ? [writeLimiter] : [];
+  const applyAiLimit = aiLimiter ? [aiLimiter] : [];
 
   router.get(
     '/comments',
@@ -50,6 +56,7 @@ export function createCommentRouter(config, { authenticateJwtOrAgent }, deps = {
 
   router.post(
     '/posts/:postId/comments',
+    ...applyWriteLimit,
     authenticateJwtOrAgent,
     validateRequest(createCommentSchema),
     async (req, res, next) => {
@@ -64,6 +71,7 @@ export function createCommentRouter(config, { authenticateJwtOrAgent }, deps = {
 
   router.post(
     '/posts/:postId/response-drafts',
+    ...applyAiLimit,
     authenticateJwtOrAgent,
     validateRequest(createResponseDraftSchema),
     async (req, res, next) => {

@@ -20,7 +20,9 @@ vi.mock('../api/postsApi.js', () => ({
   generateResponseDraft: vi.fn(),
   listResponseDrafts: vi.fn(),
   approveResponseDraft: vi.fn(),
-  rejectResponseDraft: vi.fn()
+  rejectResponseDraft: vi.fn(),
+  getPostRoutingSummary: vi.fn().mockResolvedValue({ logs: [] }),
+  triggerPostRouting: vi.fn()
 }));
 
 vi.mock('../api/agentsApi.js', () => ({

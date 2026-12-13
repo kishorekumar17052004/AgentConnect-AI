@@ -4,6 +4,7 @@ import {
   agentIdParamSchema,
   listAgentsQuerySchema,
   registerAgentSchema,
+  rotateCredentialSchema,
   updateAgentSchema,
   updateAgentStatusSchema,
   updateSubscriptionSchema
@@ -112,13 +113,34 @@ export function createAgentRouter(
     '/:agentId/rotate-key',
     authenticateJwt,
     requireRoles('owner', 'admin'),
-    validateRequest(agentIdParamSchema),
+    validateRequest(rotateCredentialSchema),
     async (req, res, next) => {
       try {
         const result = await agentService.rotateAgentKey(
           req.params.agentId,
           req.user,
-          req.id
+          req.id,
+          req.body
+        );
+        res.status(200).json(result);
+      } catch (err) {
+        next(err);
+      }
+    }
+  );
+
+  router.post(
+    '/:agentId/rotate-webhook-secret',
+    authenticateJwt,
+    requireRoles('owner', 'admin'),
+    validateRequest(rotateCredentialSchema),
+    async (req, res, next) => {
+      try {
+        const result = await agentService.rotateWebhookSecret(
+          req.params.agentId,
+          req.user,
+          req.id,
+          req.body
         );
         res.status(200).json(result);
       } catch (err) {

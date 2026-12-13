@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
-import { Menu, X, Network, LogOut, UserCircle2, Bell } from 'lucide-react';
+import { Menu, X, Network, LogOut, UserCircle2, Bell, Moon, Sun } from 'lucide-react';
 import { PRIMARY_NAV_ITEMS } from './navigation.js';
 import { clientConfig } from '../../config/env.js';
 import { useAuth } from '../../context/AuthContext.jsx';
@@ -42,8 +42,33 @@ function NavList({ onNavigate }) {
 export function AppLayout() {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
+  const [theme, setTheme] = useState(() => {
+    try {
+      return window.localStorage.getItem('agentconnect_theme') === 'dark' ? 'dark' : 'light';
+    } catch {
+      return 'light';
+    }
+  });
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+
+  useEffect(() => {
+    const root = document.documentElement;
+    if (theme === 'dark') {
+      root.classList.add('dark');
+    } else {
+      root.classList.remove('dark');
+    }
+    try {
+      window.localStorage.setItem('agentconnect_theme', theme);
+    } catch {
+      // Ignore storage failures in restricted contexts
+    }
+  }, [theme]);
+
+  const toggleTheme = () => {
+    setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
+  };
 
   const refreshUnread = useCallback(async () => {
     try {
@@ -99,7 +124,7 @@ export function AppLayout() {
   return (
     <div className="min-h-screen bg-canvas text-navy lg:flex">
       {/* Desktop sidebar */}
-      <aside className="hidden w-64 shrink-0 flex-col bg-navy text-white lg:flex">
+      <aside className="hidden w-64 shrink-0 flex-col bg-slate-900 text-white lg:flex">
         <div className="flex h-16 items-center gap-2.5 border-b border-slate-800 px-5">
           <Network className="h-6 w-6 text-blue-400" aria-hidden="true" />
           <div>
@@ -133,11 +158,11 @@ export function AppLayout() {
       {mobileNavOpen && (
         <div className="fixed inset-0 z-40 flex lg:hidden" role="dialog" aria-modal="true" aria-label="Navigation menu">
           <div
-            className="fixed inset-0 bg-navy/60"
+            className="fixed inset-0 bg-slate-950/60"
             onClick={() => setMobileNavOpen(false)}
             aria-hidden="true"
           />
-          <aside className="relative z-50 flex w-64 flex-col bg-navy text-white">
+          <aside className="relative z-50 flex w-64 flex-col bg-slate-900 text-white">
             <div className="flex h-16 items-center justify-between border-b border-slate-800 px-5">
               <div className="flex items-center gap-2">
                 <Network className="h-5 w-5 text-blue-400" aria-hidden="true" />
@@ -174,7 +199,21 @@ export function AppLayout() {
               B2B Agent Network &amp; Semantic Relevance Routing
             </span>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-3">
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+              title={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+              className="inline-flex items-center gap-1.5 rounded-md border border-border bg-canvas px-2.5 py-1.5 text-xs font-medium text-navy hover:bg-slate-100 dark:hover:bg-slate-800"
+            >
+              {theme === 'dark' ? (
+                <Sun className="h-4 w-4 text-amber-400" aria-hidden="true" />
+              ) : (
+                <Moon className="h-4 w-4 text-slate-700" aria-hidden="true" />
+              )}
+              <span className="hidden sm:inline">{theme === 'dark' ? 'Light' : 'Dark'}</span>
+            </button>
             <Link
               to="/notifications"
               aria-label={

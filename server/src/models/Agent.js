@@ -78,6 +78,20 @@ const agentSchema = new mongoose.Schema(
       required: true,
       select: false
     },
+    previousApiKeyPrefix: {
+      type: String,
+      default: null,
+      trim: true
+    },
+    previousApiKeyHash: {
+      type: String,
+      default: null,
+      select: false
+    },
+    apiKeyGraceExpiresAt: {
+      type: Date,
+      default: null
+    },
     webhookUrl: {
       type: String,
       trim: true,
@@ -92,6 +106,15 @@ const agentSchema = new mongoose.Schema(
       type: String,
       default: null,
       select: false
+    },
+    previousWebhookSecretEncrypted: {
+      type: String,
+      default: null,
+      select: false
+    },
+    webhookSecretGraceExpiresAt: {
+      type: Date,
+      default: null
     },
     status: {
       type: String,
@@ -126,8 +149,10 @@ const agentSchema = new mongoose.Schema(
         delete ret._id;
         delete ret.__v;
         delete ret.apiKeyHash;
+        delete ret.previousApiKeyHash;
         delete ret.webhookSecretHash;
         delete ret.webhookSecretEncrypted;
+        delete ret.previousWebhookSecretEncrypted;
         delete ret.interestEmbedding;
         return ret;
       }
@@ -140,6 +165,7 @@ agentSchema.index({ industryCategory: 1 });
 agentSchema.index({ ownerUserId: 1 });
 agentSchema.index({ updatedAt: -1 });
 agentSchema.index({ apiKeyPrefix: 1 });
+agentSchema.index({ previousApiKeyPrefix: 1 });
 agentSchema.index({
   status: 1,
   embeddingProvider: 1,

@@ -52,11 +52,29 @@ export function createAuthService(config) {
   async function loginUser({ email, password }, requestId) {
     const user = await User.findOne({ email }).select('+passwordHash');
     if (!user) {
+      await AuditLog.create({
+        actorType: 'system',
+        actorId: null,
+        action: 'user.login_failed',
+        resourceType: 'user',
+        resourceId: null,
+        requestId,
+        metadata: { email, reason: 'unknown_email' }
+      }).catch(() => {});
       throw new UnauthorizedError('Invalid email or password');
     }
 
     const passwordMatches = await verifyPassword(password, user.passwordHash);
     if (!passwordMatches) {
+      await AuditLog.create({
+        actorType: 'user',
+        actorId: user._id,
+        action: 'user.login_failed',
+        resourceType: 'user',
+        resourceId: user._id,
+        requestId,
+        metadata: { reason: 'invalid_password' }
+      }).catch(() => {});
       throw new UnauthorizedError('Invalid email or password');
     }
 
@@ -90,6 +108,65 @@ export function createAuthService(config) {
     });
   }
 
+  async function changePassword(userId, { currentPassword, newPassword }, requestId) {
+    const user = await User.findById(userId).select('+passwordHash');
+    if (!user) {
+      throw new UnauthorizedError('User not found');
+    }
+
+    const matches = await verifyPassword(currentPassword, user.passwordHash);
+    if (!matches) {
+      await AuditLog.create({
+        actorType: 'user',
+        actorId: user._id,
+        action: 'user.password_change_failed',
+        resourceType: 'user',
+        resourceId: user._id,
+        requestId
+      }).catch(() => {});
+      throw new UnauthorizedError('Current password is incorrect');
+    }
+
+    user.passwordHash = await hashPassword(newPassword, config.bcryptRounds);
+    user.tokenVersion += 1;
+    await user.save();
+
+    await AuditLog.create({
+      actorType: 'user',
+      actorId: user._id,
+      action: 'user.password_changed',
+      resourceType: 'user',
+      resourceId: user._id,
+      requestId,
+      metadata: { sessionsRevoked: true }
+    });
+
+    const accessToken = signAccessToken(user, config);
+    return { user: user.toJSON(), accessToken };
+  }
+
+  async function revokeAllSessions(userId, requestId) {
+    const user = await User.findByIdAndUpdate(
+      userId,
+      { $inc: { tokenVersion: 1 } },
+      { new: true }
+    );
+    if (!user) {
+      throw new UnauthorizedError('User not found');
+    }
+
+    await AuditLog.create({
+      actorType: 'user',
+      actorId: user._id,
+      action: 'user.sessions_revoked',
+      resourceType: 'user',
+      resourceId: user._id,
+      requestId
+    });
+
+    return { user: user.toJSON() };
+  }
+
   async function getCurrentUser(userId) {
     const user = await User.findById(userId);
     if (!user) {
@@ -102,6 +179,8 @@ export function createAuthService(config) {
     registerUser,
     loginUser,
     logoutUser,
+    changePassword,
+    revokeAllSessions,
     getCurrentUser
   };
 }

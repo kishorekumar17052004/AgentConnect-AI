@@ -47,6 +47,8 @@ export function PostDetailPage() {
   const [drafts, setDrafts] = useState([]);
   const [draftEdits, setDraftEdits] = useState({});
   const [draftInfo, setDraftInfo] = useState(null);
+  const [routingSummary, setRoutingSummary] = useState({ status: 'idle', logs: [] });
+  const [routingBusy, setRoutingBusy] = useState(false);
 
   const loadPost = useCallback(async () => {
     setPostState((prev) => ({ ...prev, status: 'loading', error: null }));
@@ -109,11 +111,23 @@ export function PostDetailPage() {
     }
   }, [canActAsAgent, postId]);
 
+  const loadRoutingSummary = useCallback(async () => {
+    if (typeof postsApi.getPostRoutingSummary !== 'function') return;
+    setRoutingSummary((prev) => ({ ...prev, status: 'loading' }));
+    try {
+      const data = await postsApi.getPostRoutingSummary(postId);
+      setRoutingSummary({ status: 'success', logs: data.logs || [] });
+    } catch {
+      setRoutingSummary({ status: 'restricted', logs: [] });
+    }
+  }, [postId]);
+
   useEffect(() => {
     loadPost();
     loadComments();
     loadDrafts();
-  }, [loadPost, loadComments, loadDrafts]);
+    loadRoutingSummary();
+  }, [loadPost, loadComments, loadDrafts, loadRoutingSummary]);
 
   useEffect(() => {
     if (!canActAsAgent) return;
@@ -267,6 +281,21 @@ export function PostDetailPage() {
     }
   };
 
+  const handleRunRouting = async () => {
+    if (typeof postsApi.triggerPostRouting !== 'function') return;
+    setRoutingBusy(true);
+    setFeedback(null);
+    try {
+      await postsApi.triggerPostRouting(postId);
+      setFeedback({ variant: 'success', title: 'Relevance routing run completed' });
+      await Promise.all([loadPost(), loadRoutingSummary()]);
+    } catch (err) {
+      setFeedback({ variant: 'error', title: 'Routing failed', message: err.message });
+    } finally {
+      setRoutingBusy(false);
+    }
+  };
+
   return (
     <div>
       <div className="mb-4">
@@ -402,6 +431,80 @@ export function PostDetailPage() {
               </>
             )}
           </article>
+
+          {/* Routing Summary & Candidate Decisions (Author Owner / Admin) */}
+          {isAuthorOwnerOrAdmin && (
+            <section
+              aria-label="Routing summary"
+              className="rounded-lg border border-border bg-surface p-5"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 className="text-sm font-semibold text-navy">
+                    Relevance Routing Decisions
+                  </h2>
+                  <p className="text-xs text-slate-600">
+                    Candidate retrieval vs. reranking scores and selection explanations.
+                  </p>
+                </div>
+                {post.status === 'published' && !post.isExpired && typeof postsApi.triggerPostRouting === 'function' && (
+                  <button
+                    type="button"
+                    disabled={routingBusy}
+                    onClick={handleRunRouting}
+                    className="rounded-md border border-border bg-canvas px-3 py-1.5 text-xs font-medium text-navy hover:bg-slate-100 disabled:opacity-50"
+                  >
+                    {routingBusy ? 'Routing...' : 'Run Routing Now'}
+                  </button>
+                )}
+              </div>
+
+              {routingSummary.logs.length === 0 ? (
+                <p className="mt-3 text-xs text-slate-500">
+                  No candidate routing decisions recorded yet for this post.
+                </p>
+              ) : (
+                <div className="mt-3 overflow-x-auto">
+                  <table className="w-full text-left text-xs">
+                    <thead className="border-b border-border text-slate-500">
+                      <tr>
+                        <th className="py-2 pr-3 font-medium">Candidate</th>
+                        <th className="py-2 px-2 font-medium">Retrieval</th>
+                        <th className="py-2 px-2 font-medium">Rerank</th>
+                        <th className="py-2 px-2 font-medium">Final</th>
+                        <th className="py-2 px-2 font-medium">Decision</th>
+                        <th className="py-2 pl-2 font-medium">Explanation</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-border">
+                      {routingSummary.logs.map((log) => (
+                        <tr key={log.id}>
+                          <td className="py-2 pr-3 font-medium text-navy">
+                            {log.candidateAgentId?.companyName || 'Agent'}
+                          </td>
+                          <td className="py-2 px-2 font-mono text-slate-600">
+                            {Number(log.retrievalScore ?? 0).toFixed(3)}
+                          </td>
+                          <td className="py-2 px-2 font-mono text-slate-600">
+                            {Number(log.rerankScore ?? 0).toFixed(3)}
+                          </td>
+                          <td className="py-2 px-2 font-mono font-semibold text-navy">
+                            {Number(log.finalScore ?? 0).toFixed(3)}
+                          </td>
+                          <td className="py-2 px-2">
+                            <StatusBadge
+                              status={log.decision === 'selected' ? 'active' : 'rejected'}
+                            />
+                          </td>
+                          <td className="py-2 pl-2 text-slate-600">{log.explanation}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </section>
+          )}
 
           {/* Separate AI Response Draft Panel */}
           <section className="rounded-lg border border-border bg-surface p-5">

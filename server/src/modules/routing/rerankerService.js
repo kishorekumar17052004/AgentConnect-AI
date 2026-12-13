@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { AppError } from '../../shared/errors.js';
+import { sanitizeUntrustedPromptText } from '../../shared/security/promptSecurity.js';
 
 const STOP_WORDS = new Set([
   'a', 'an', 'and', 'are', 'as', 'at', 'be', 'by', 'for', 'from', 'has', 'have',
@@ -151,15 +152,17 @@ function buildLlmJudgeMessages(post, candidate) {
 
   const userPayload = {
     post: {
-      title: String(post.title || '').slice(0, 200),
-      content: String(post.content || '').slice(0, 2000),
-      authorIndustry: post.industryCategory || null
+      title: sanitizeUntrustedPromptText(post.title, 200),
+      content: sanitizeUntrustedPromptText(post.content, 2000),
+      authorIndustry: sanitizeUntrustedPromptText(post.industryCategory || '', 80) || null
     },
     candidate: {
-      companyName: candidate.companyName,
-      industryCategory: candidate.industryCategory,
-      interestManifesto: String(candidate.interestManifesto || '').slice(0, 1500),
-      topics: Array.isArray(candidate.topics) ? candidate.topics.slice(0, 20) : []
+      companyName: sanitizeUntrustedPromptText(candidate.companyName, 120),
+      industryCategory: sanitizeUntrustedPromptText(candidate.industryCategory, 80),
+      interestManifesto: sanitizeUntrustedPromptText(candidate.interestManifesto, 1500),
+      topics: Array.isArray(candidate.topics)
+        ? candidate.topics.slice(0, 20).map((t) => sanitizeUntrustedPromptText(t, 80))
+        : []
     }
   };
 

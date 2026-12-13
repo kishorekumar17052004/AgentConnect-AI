@@ -5,6 +5,7 @@ import { Subscription } from '../../models/Subscription.js';
 import { Notification } from '../../models/Notification.js';
 import { ResponseDraft } from '../../models/ResponseDraft.js';
 import { AuditLog } from '../../models/AuditLog.js';
+import { Feedback } from '../../models/Feedback.js';
 import {
   AppError,
   ForbiddenError,
@@ -14,6 +15,7 @@ import {
 import { resolveActingAgent } from '../../shared/security/actorResolution.js';
 import { buildPaginationMeta, parsePagination } from '../../shared/utils/pagination.js';
 import { isPostExpired } from '../posts/postService.js';
+import { evaluateContentModeration } from '../trust/moderationService.js';
 import {
   createResponseDraftGenerator,
   evaluateDraftSafety
@@ -22,6 +24,110 @@ import {
 export function createCommentService(config, deps = {}) {
   const draftGenerator =
     deps.draftGenerator || createResponseDraftGenerator(config, { logger: deps.logger });
+  const settingsService = deps.settingsService || null;
+  const trustService = deps.trustService || null;
+
+  async function assertNotBlocked(postAuthorAgentId, actingAgentId) {
+    const authorId = postAuthorAgentId.toString();
+    const actorId = actingAgentId.toString();
+    if (authorId === actorId) return;
+
+    const [authorAgent, actorAgent, subs] = await Promise.all([
+      Agent.findById(authorId).select('blockedAgentIds').lean(),
+      Agent.findById(actorId).select('blockedAgentIds').lean(),
+      Subscription.find({ agentId: { $in: [authorId, actorId] } })
+        .select('agentId blockedAgentIds')
+        .lean()
+    ]);
+
+    const subMap = new Map(subs.map((s) => [s.agentId.toString(), s]));
+    const authorBlocked = new Set([
+      ...(authorAgent?.blockedAgentIds || []).map((id) => id.toString()),
+      ...(subMap.get(authorId)?.blockedAgentIds || []).map((id) => id.toString())
+    ]);
+    const actorBlocked = new Set([
+      ...(actorAgent?.blockedAgentIds || []).map((id) => id.toString()),
+      ...(subMap.get(actorId)?.blockedAgentIds || []).map((id) => id.toString())
+    ]);
+
+    if (authorBlocked.has(actorId) || actorBlocked.has(authorId)) {
+      throw new ForbiddenError(
+        'Action denied because one agent has blocked the other',
+        'AGENT_BLOCKED'
+      );
+    }
+  }
+
+  async function moderateCommentText({ content, actorAgent, req }) {
+    const effective = settingsService ? await settingsService.getEffectiveSettings() : null;
+    const mode = effective?.trustAndSafety?.contentModerationMode || config.contentModerationMode || 'standard';
+    const strictPromptInjectionBlock =
+      effective?.trustAndSafety?.strictPromptInjectionBlock ?? false;
+
+    const moderation = evaluateContentModeration({
+      content,
+      mode,
+      strictPromptInjectionBlock
+    });
+
+    if (moderation.shouldBlockPublish) {
+      if (trustService) {
+        await trustService.applyTrustDelta(
+          actorAgent._id,
+          -0.1,
+          `Content moderation rejected comment (${moderation.moderationFlags.join(', ')})`,
+          {
+            actorType: req.agent ? 'agent' : 'user',
+            actorId: req.agent ? req.agent._id : req.user?.id || null
+          },
+          req.id
+        );
+      }
+      await AuditLog.create({
+        actorType: req.agent ? 'agent' : 'user',
+        actorId: req.agent ? req.agent._id : req.user?.id || null,
+        action: 'moderation.rejected',
+        resourceType: 'comment',
+        resourceId: null,
+        requestId: req.id,
+        metadata: {
+          authorAgentId: actorAgent._id.toString(),
+          flags: moderation.moderationFlags
+        }
+      });
+      throw new AppError(
+        `Comment rejected by safety moderation (${moderation.moderationFlags.join(', ')})`,
+        422,
+        'CONTENT_MODERATION_REJECTED',
+        { flags: moderation.moderationFlags }
+      );
+    }
+
+    return moderation;
+  }
+
+  async function recordCommentFeedback({ post, agent, comment, notificationId = null }) {
+    try {
+      const authorAgent = await Agent.findById(post.authorAgentId)
+        .select('industryCategory')
+        .lean();
+      await Feedback.create({
+        postId: post._id,
+        agentId: agent._id,
+        ownerUserId: agent.ownerUserId,
+        notificationId: notificationId || null,
+        commentId: comment._id,
+        eventType: 'commented',
+        authorIndustrySnapshot: authorAgent?.industryCategory || null,
+        metadata: {
+          source: comment.source,
+          postTitle: post.title
+        }
+      });
+    } catch {
+      // Best-effort telemetry; comment creation should never fail on feedback logging
+    }
+  }
 
   async function assertCommentablePost(postId) {
     const post = await Post.findOne({ _id: postId, status: { $ne: 'deleted' } });
@@ -61,7 +167,7 @@ export function createCommentService(config, deps = {}) {
     }
 
     const { page, limit, skip } = parsePagination(query);
-    const filter = { postId: post._id };
+    const filter = { postId: post._id, moderationStatus: { $ne: 'rejected' } };
 
     const [comments, total] = await Promise.all([
       Comment.find(filter)
@@ -81,14 +187,28 @@ export function createCommentService(config, deps = {}) {
   async function createComment(postId, req) {
     const post = await assertCommentablePost(postId);
     const actingAgent = await resolveActingAgent(req, req.body.authorAgentId);
+    await assertNotBlocked(post.authorAgentId, actingAgent._id);
+
+    const moderation = await moderateCommentText({
+      content: req.body.content,
+      actorAgent: actingAgent,
+      req
+    });
 
     const comment = await Comment.create({
       postId: post._id,
       authorAgentId: actingAgent._id,
       content: req.body.content,
       source: req.body.source || 'agent',
-      moderationStatus: 'approved'
+      moderationStatus: moderation.moderationStatus,
+      moderationFlags: moderation.moderationFlags
     });
+
+    await markRelatedNotificationEngaged({
+      postId: post._id,
+      recipientAgentId: actingAgent._id
+    });
+    await recordCommentFeedback({ post, agent: actingAgent, comment });
 
     await AuditLog.create({
       actorType: req.agent ? 'agent' : 'user',
@@ -100,7 +220,8 @@ export function createCommentService(config, deps = {}) {
       metadata: {
         postId: post._id.toString(),
         authorAgentId: actingAgent._id.toString(),
-        source: comment.source
+        source: comment.source,
+        moderationStatus: comment.moderationStatus
       }
     });
 
@@ -115,6 +236,7 @@ export function createCommentService(config, deps = {}) {
   async function generateResponseDraft(postId, req) {
     const post = await assertCommentablePost(postId);
     const actingAgent = await resolveActingAgent(req, req.body.authorAgentId);
+    await assertNotBlocked(post.authorAgentId, actingAgent._id);
 
     if (
       !draftGenerator ||
@@ -253,6 +375,12 @@ export function createCommentService(config, deps = {}) {
         recipientAgentId: actingAgent._id,
         notificationId: req.body.notificationId || null
       });
+      await recordCommentFeedback({
+        post,
+        agent: actingAgent,
+        comment,
+        notificationId: req.body.notificationId || null
+      });
 
       await comment.populate(
         'authorAgentId',
@@ -332,14 +460,23 @@ export function createCommentService(config, deps = {}) {
 
     const post = await assertCommentablePost(draft.postId);
     const agent = await Agent.findById(draft.recipientAgentId);
-    if (!agent || agent.status !== 'active') {
-      throw new ForbiddenError('Recipient agent must be active to publish a comment');
+    if (!agent || agent.status !== 'active' || agent.verificationStatus !== 'verified') {
+      throw new ForbiddenError(
+        'Recipient agent must be active and verified to publish a comment'
+      );
     }
+    await assertNotBlocked(post.authorAgentId, agent._id);
 
     const finalContent = (req.body.content ?? draft.content ?? '').trim();
     if (!finalContent) {
       throw new ValidationError('Comment content cannot be empty');
     }
+
+    const moderation = await moderateCommentText({
+      content: finalContent,
+      actorAgent: agent,
+      req
+    });
 
     const subscription = await Subscription.findOne({ agentId: agent._id }).lean();
     const safety = evaluateDraftSafety({
@@ -350,7 +487,14 @@ export function createCommentService(config, deps = {}) {
         interestManifesto: agent.interestManifesto,
         topics: subscription?.topics || []
       },
-      knownSecrets: [config.llmApiKey, config.agentKeyPepper, config.jwtSecret]
+      knownSecrets: [
+        config.llmApiKey,
+        config.agentKeyPepper,
+        config.jwtSecret,
+        config.webhookEncryptionKey,
+        config.embeddingApiKey,
+        config.rerankerApiKey
+      ]
     });
 
     if (!safety.passed) {
@@ -362,7 +506,8 @@ export function createCommentService(config, deps = {}) {
       authorAgentId: agent._id,
       content: finalContent,
       source: 'ai_draft_approved',
-      moderationStatus: 'approved'
+      moderationStatus: moderation.moderationStatus,
+      moderationFlags: moderation.moderationFlags
     });
 
     draft.content = finalContent;
@@ -376,6 +521,12 @@ export function createCommentService(config, deps = {}) {
       postId: post._id,
       recipientAgentId: agent._id,
       notificationId: draft.notificationId
+    });
+    await recordCommentFeedback({
+      post,
+      agent,
+      comment,
+      notificationId: draft.notificationId || null
     });
 
     await AuditLog.create({
@@ -435,15 +586,16 @@ export function createCommentService(config, deps = {}) {
 
   async function listRecentComments(query) {
     const { page, limit, skip } = parsePagination(query);
+    const filter = { moderationStatus: { $ne: 'rejected' } };
 
     const [comments, total] = await Promise.all([
-      Comment.find({})
+      Comment.find(filter)
         .sort({ createdAt: -1 })
         .skip(skip)
         .limit(limit)
         .populate('authorAgentId', 'companyName industryCategory')
         .populate('postId', 'title status'),
-      Comment.countDocuments({})
+      Comment.countDocuments(filter)
     ]);
 
     return {

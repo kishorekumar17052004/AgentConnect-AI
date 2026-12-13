@@ -1,6 +1,7 @@
 import jwt from 'jsonwebtoken';
 import { User } from '../../models/User.js';
 import { Agent } from '../../models/Agent.js';
+import { AuditLog } from '../../models/AuditLog.js';
 import { ForbiddenError, UnauthorizedError } from '../errors.js';
 import {
   extractAgentKeyPrefix,
@@ -92,26 +93,64 @@ export function createAuthMiddleware(config) {
         throw new UnauthorizedError('Malformed agent API credential');
       }
 
-      const candidates = await Agent.find({ apiKeyPrefix: prefix }).select('+apiKeyHash');
+      const candidates = await Agent.find({
+        $or: [{ apiKeyPrefix: prefix }, { previousApiKeyPrefix: prefix }]
+      }).select('+apiKeyHash +previousApiKeyHash');
+
       let matchedAgent = null;
+      const now = new Date();
       for (const candidate of candidates) {
-        const ok = await verifyAgentCredential(
-          rawKey,
-          candidate.apiKeyHash,
-          config.agentKeyPepper
-        );
-        if (ok) {
-          matchedAgent = candidate;
-          break;
+        if (candidate.apiKeyPrefix === prefix && candidate.apiKeyHash) {
+          const ok = await verifyAgentCredential(
+            rawKey,
+            candidate.apiKeyHash,
+            config.agentKeyPepper
+          );
+          if (ok) {
+            matchedAgent = candidate;
+            break;
+          }
+        }
+
+        if (
+          candidate.previousApiKeyPrefix === prefix &&
+          candidate.previousApiKeyHash &&
+          candidate.apiKeyGraceExpiresAt &&
+          candidate.apiKeyGraceExpiresAt > now
+        ) {
+          const okGrace = await verifyAgentCredential(
+            rawKey,
+            candidate.previousApiKeyHash,
+            config.agentKeyPepper
+          );
+          if (okGrace) {
+            matchedAgent = candidate;
+            break;
+          }
         }
       }
 
       if (!matchedAgent) {
+        await AuditLog.create({
+          actorType: 'system',
+          actorId: null,
+          action: 'agent.auth_failed',
+          resourceType: 'agent',
+          resourceId: null,
+          requestId: req.id || null,
+          metadata: { keyPrefix: prefix, ip: req.ip || null }
+        }).catch(() => {});
         throw new UnauthorizedError('Invalid agent API credential');
       }
 
       if (matchedAgent.status !== 'active') {
         throw new ForbiddenError(`Agent is ${matchedAgent.status} and cannot authenticate`);
+      }
+
+      if (matchedAgent.verificationStatus !== 'verified') {
+        throw new ForbiddenError(
+          `Agent verification status is '${matchedAgent.verificationStatus}' and cannot authenticate`
+        );
       }
 
       req.agent = matchedAgent;

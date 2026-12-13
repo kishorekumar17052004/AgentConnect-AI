@@ -4,6 +4,7 @@ import { Post } from '../../models/Post.js';
 import { Notification } from '../../models/Notification.js';
 import { DeadLetterRecord } from '../../models/DeadLetterRecord.js';
 import { AuditLog } from '../../models/AuditLog.js';
+import { Feedback } from '../../models/Feedback.js';
 import {
   ForbiddenError,
   NotFoundError,
@@ -17,6 +18,37 @@ export function createNotificationService(config, deps = {}) {
   const webhookDeliveryService = deps.webhookDeliveryService;
   const socketServer = deps.socketServer || null;
   const logger = deps.logger || null;
+
+  async function recordImplicitFeedback(notification, eventType) {
+    try {
+      const [post, authorAgent] = await Promise.all([
+        Post.findById(notification.postId).select('title').lean(),
+        Agent.findById(notification.authorAgentId).select('industryCategory').lean()
+      ]);
+      await Feedback.updateOne(
+        { notificationId: notification._id, eventType },
+        {
+          $setOnInsert: {
+            postId: notification.postId,
+            agentId: notification.recipientAgentId,
+            ownerUserId: notification.recipientOwnerUserId,
+            notificationId: notification._id,
+            eventType,
+            authorIndustrySnapshot: authorAgent?.industryCategory || null,
+            metadata: {
+              channel: notification.channel,
+              routingRunId: notification.routingRunId,
+              relevanceScore: notification.relevanceScore,
+              postTitle: post?.title || null
+            }
+          }
+        },
+        { upsert: true }
+      );
+    } catch {
+      // Best-effort feedback telemetry
+    }
+  }
 
   async function computeUnreadStats(ownerUserId, isAdmin = false) {
     const baseFilter = isAdmin ? {} : { recipientOwnerUserId: ownerUserId };
@@ -64,6 +96,7 @@ export function createNotificationService(config, deps = {}) {
       notification.lastError = null;
       notification.lastErrorCode = null;
       await notification.save();
+      await recordImplicitFeedback(notification, 'notification_delivered');
 
       if (socketServer) {
         const serialized = await populateNotification(notification);
@@ -113,6 +146,7 @@ export function createNotificationService(config, deps = {}) {
         notification.lastHttpStatus = result.httpStatus ?? null;
         notification.failedAt = null;
         await notification.save();
+        await recordImplicitFeedback(notification, 'notification_delivered');
 
         await DeadLetterRecord.updateMany(
           { notificationId: notification._id, status: { $ne: 'resolved' } },
@@ -420,6 +454,7 @@ export function createNotificationService(config, deps = {}) {
     notification.engagedAt = notification.engagedAt || now;
     notification.readAt = notification.readAt || now;
     await notification.save();
+    await recordImplicitFeedback(notification, 'engaged');
 
     const serialized = await populateNotification(notification);
     if (socketServer) {

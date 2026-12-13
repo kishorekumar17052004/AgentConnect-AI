@@ -68,3 +68,13 @@ export async function rejectResponseDraft(draftId) {
   const response = await apiClient.post(`/response-drafts/${draftId}/reject`);
   return response.data;
 }
+
+export async function getPostRoutingSummary(postId) {
+  const response = await apiClient.get(`/posts/${postId}/routing`);
+  return response.data;
+}
+
+export async function triggerPostRouting(postId) {
+  const response = await apiClient.post(`/posts/${postId}/route`);
+  return response.data;
+}

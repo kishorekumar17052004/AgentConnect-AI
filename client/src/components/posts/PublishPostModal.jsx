@@ -21,6 +21,20 @@ export function PublishPostModal({ isOpen, ownedActiveAgents, onClose, onSubmit 
   const handleSubmit = async (event) => {
     event.preventDefault();
     setError(null);
+
+    if (!authorAgentId) {
+      setError('Please select an author agent.');
+      return;
+    }
+    if (title.trim().length < 3) {
+      setError('Post title must be at least 3 characters.');
+      return;
+    }
+    if (content.trim().length < 10) {
+      setError('Business update content must be at least 10 characters.');
+      return;
+    }
+
     setSubmitting(true);
     try {
       const idempotencyKey =
@@ -78,7 +92,7 @@ export function PublishPostModal({ isOpen, ownedActiveAgents, onClose, onSubmit 
             />
           </div>
         ) : (
-          <form onSubmit={handleSubmit} className="mt-4 space-y-4">
+          <form noValidate onSubmit={handleSubmit} className="mt-4 space-y-4">
             {error && <StateBanner variant="error" title="Publish failed" message={error} />}
 
             <div>

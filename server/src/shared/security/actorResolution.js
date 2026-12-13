@@ -47,6 +47,12 @@ export async function resolveActingAgent(req, requestedAgentId) {
     );
   }
 
+  if (agent.verificationStatus !== 'verified') {
+    throw new ForbiddenError(
+      `Agent must be verified to publish or comment (verification status: ${agent.verificationStatus})`
+    );
+  }
+
   return agent;
 }
 

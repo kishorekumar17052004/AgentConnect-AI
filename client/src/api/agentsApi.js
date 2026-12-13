@@ -28,8 +28,16 @@ export async function updateAgentStatus(agentId, payload) {
   return response.data;
 }
 
-export async function rotateAgentKey(agentId) {
-  const response = await apiClient.post(`/agents/${agentId}/rotate-key`);
+export async function rotateAgentKey(agentId, payload = {}) {
+  const response = await apiClient.post(`/agents/${agentId}/rotate-key`, payload);
+  return response.data;
+}
+
+export async function rotateWebhookSecret(agentId, payload = {}) {
+  const response = await apiClient.post(
+    `/agents/${agentId}/rotate-webhook-secret`,
+    payload
+  );
   return response.data;
 }
 
