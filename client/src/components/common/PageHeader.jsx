@@ -2,7 +2,7 @@ import { Fragment } from 'react';
 import { Link } from 'react-router-dom';
 
 /**
- * Consistent editorial page header anchored to Forest Ink and Signal Coral tokens.
+ * Minimalist Editorial SaaS page header (30–36px medium/semibold General Sans heading, thin hairline rule).
  */
 export function PageHeader({
   title,
@@ -12,11 +12,11 @@ export function PageHeader({
   breadcrumbs = []
 }) {
   return (
-    <header className="mb-8 border-b border-forest/20 pb-5">
+    <header className="mb-7 border-b border-border pb-5">
       {(breadcrumbs.length > 0 || sectionCode) && (
-        <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
           {breadcrumbs.length > 0 ? (
-            <nav aria-label="Breadcrumb" className="font-mono text-[11px] uppercase tracking-widest text-forest-muted">
+            <nav aria-label="Breadcrumb" className="text-xs text-ink-muted">
               <ol className="flex flex-wrap items-center gap-1.5">
                 {breadcrumbs.map((crumb, idx) => (
                   <Fragment key={`${crumb.label}-${idx}`}>
@@ -25,12 +25,12 @@ export function PageHeader({
                       {crumb.to ? (
                         <Link
                           to={crumb.to}
-                          className="underline-offset-4 transition-colors hover:text-forest hover:underline"
+                          className="transition-colors hover:text-ink hover:underline"
                         >
                           {crumb.label}
                         </Link>
                       ) : (
-                        <span className="font-semibold text-forest">{crumb.label}</span>
+                        <span className="font-medium text-ink">{crumb.label}</span>
                       )}
                     </li>
                   </Fragment>
@@ -42,8 +42,7 @@ export function PageHeader({
           )}
 
           {sectionCode && (
-            <span className="inline-flex items-center gap-2 rounded-sm bg-forest px-2 py-0.5 font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-ivory">
-              <span className="inline-block h-1.5 w-1.5 bg-coral" aria-hidden="true" />
+            <span className="text-[11px] font-medium uppercase tracking-wider text-ink-muted">
               {sectionCode}
             </span>
           )}
@@ -52,11 +51,11 @@ export function PageHeader({
 
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="font-display text-2xl font-semibold tracking-tight text-forest sm:text-3xl">
+          <h1 className="text-[30px] font-semibold leading-tight tracking-tight text-ink sm:text-[34px]">
             {title}
           </h1>
           {subtitle && (
-            <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-forest-muted">
+            <p className="mt-1.5 max-w-2xl text-[13px] leading-relaxed text-ink-secondary">
               {subtitle}
             </p>
           )}

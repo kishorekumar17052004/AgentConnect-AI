@@ -1,36 +1,27 @@
 /**
- * Three-colour KPI metric card featuring Warm Ivory surface, Forest Ink typography, and Signal Coral highlight bar.
+ * Minimalist stat card displaying large clean numerals and restrained neutral borders.
  */
 export function EditorialMetric({
   label,
   value,
   meta = null,
-  indexCode = null,
-  accent = false,
+  icon: Icon = null,
+  action = null,
   className = ''
 }) {
   return (
     <div
-      className={`border border-ivory-border border-t-2 ${
-        accent ? 'border-t-coral' : 'border-t-forest'
-      } bg-ivory-surface px-4 py-4 transition-colors hover:bg-ivory ${className}`}
+      className={`rounded-xl border border-border bg-white p-5 transition-colors hover:border-ink/30 ${className}`}
     >
       <div className="flex items-center justify-between gap-2">
-        <span className="font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-forest-muted">
-          {label}
-        </span>
-        {indexCode && (
-          <span className="rounded-sm bg-coral-tint px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-widest text-forest">
-            {indexCode}
-          </span>
-        )}
+        <span className="text-xs font-medium text-ink-secondary">{label}</span>
+        {Icon && <Icon className="h-4 w-4 text-ink-muted" aria-hidden="true" />}
       </div>
-      <p className="mt-3 font-display text-3xl font-semibold tracking-tight tabular-nums text-forest sm:text-4xl">
-        {value}
-      </p>
-      {meta && (
-        <div className="mt-2 border-t border-ivory-border pt-2 font-mono text-[11px] text-forest-muted">
-          {meta}
+      <p className="mt-3 text-3xl font-medium tracking-tight tabular-nums text-ink">{value}</p>
+      {(meta || action) && (
+        <div className="mt-3 flex items-center justify-between gap-2 border-t border-border pt-2.5 text-xs text-ink-secondary">
+          <span>{meta}</span>
+          {action}
         </div>
       )}
     </div>

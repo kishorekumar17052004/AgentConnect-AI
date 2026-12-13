@@ -3,77 +3,66 @@
 @tailwind utilities;
 
 :root {
-  /* Core Brand Tokens (Exact Hex Palette) */
-  --color-ivory: #e9e2d0;
-  --color-forest: #20251f;
-  --color-coral: #f06b45;
+  /* Reference Brand Palette */
+  --color-black: #1f1f1f;
+  --color-ivory: #f6f7ed;
+  --color-light-grey: #f4f4f4;
+  --color-white: #ffffff;
 
-  /* Strict Tonal Variations derived exclusively from #E9E2D0, #20251F, and #F06B45 */
-  --color-ivory-surface: color-mix(in srgb, var(--color-ivory) 65%, #ffffff 35%);
-  --color-ivory-muted: color-mix(in srgb, var(--color-ivory) 88%, var(--color-forest) 12%);
-  --color-ivory-border: color-mix(in srgb, var(--color-ivory) 78%, var(--color-forest) 22%);
-
-  --color-forest-elevated: color-mix(in srgb, var(--color-forest) 90%, var(--color-ivory) 10%);
-  --color-forest-hover: color-mix(in srgb, var(--color-forest) 84%, var(--color-ivory) 16%);
-  --color-forest-muted: color-mix(in srgb, var(--color-forest) 76%, var(--color-ivory) 24%);
-
-  --color-coral-tint: color-mix(in srgb, var(--color-coral) 20%, var(--color-ivory) 80%);
-
-  /* Semantic tokens using ONLY the three-colour palette (no 4th accent) */
-  --color-danger: var(--color-forest);
+  /* Neutral Tonal Scale */
+  --color-border: #e5e5e5;
+  --color-border-hover: #d1d1d1;
+  --color-text-secondary: #595959;
+  --color-text-muted: #767676;
+  --color-danger: #1f1f1f;
 
   color-scheme: light;
 }
 
 @layer base {
   body {
-    font-family: Inter, ui-sans-serif, system-ui, -apple-system, sans-serif;
-    background-color: var(--color-ivory);
-    color: var(--color-forest);
+    font-family: 'General Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background-color: var(--color-white);
+    color: var(--color-black);
     font-size: 14px;
-    line-height: 1.55;
+    line-height: 1.5;
+    font-weight: 400;
   }
 
   h1,
   h2,
   h3 {
-    font-family: 'Space Grotesk', Inter, ui-sans-serif, system-ui, sans-serif;
+    font-family: 'General Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    letter-spacing: -0.02em;
   }
 
   input,
   textarea,
   select {
-    background-color: var(--color-ivory-surface);
-    color: var(--color-forest);
-    border-color: var(--color-ivory-border);
+    background-color: var(--color-white);
+    color: var(--color-black);
+    border-color: var(--color-border);
   }
 
   input::placeholder,
   textarea::placeholder {
-    color: var(--color-forest-muted);
-    opacity: 0.75;
+    color: var(--color-text-muted);
   }
 
   :focus-visible {
-    outline: 2px solid var(--color-coral);
+    outline: 2px solid var(--color-black);
     outline-offset: 2px;
   }
 }
 
-/* Purposeful subtle neural pulse animation for AI routing graphs */
-@keyframes neEdgeFlow {
-  to {
-    stroke-dashoffset: -24;
-  }
-}
-
-.ne-edge-active {
-  stroke-dasharray: 6 6;
-  animation: neEdgeFlow 1.6s linear infinite;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .ne-edge-active {
-    animation: none;
-  }
+/* Hatched diagonal bar pattern inspired by reference chart geometry */
+.bg-hatched-grey {
+  background-color: var(--color-light-grey);
+  background-image: repeating-linear-gradient(
+    -45deg,
+    transparent,
+    transparent 3px,
+    #dfdfdf 3px,
+    #dfdfdf 5px
+  );
 }

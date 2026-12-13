@@ -2,29 +2,29 @@ import { AlertCircle, CheckCircle2, Info, Loader2 } from 'lucide-react';
 
 const VARIANT_STYLES = {
   loading: {
-    container: 'border-ivory-border border-l-coral bg-ivory-surface text-forest',
+    container: 'border-border bg-white text-ink',
     icon: Loader2,
-    iconClass: 'animate-spin text-coral'
+    iconClass: 'animate-spin text-ink-secondary'
   },
   success: {
-    container: 'border-forest/30 border-l-forest bg-ivory-surface text-forest',
+    container: 'border-border bg-soft-ivory text-ink',
     icon: CheckCircle2,
-    iconClass: 'text-forest'
+    iconClass: 'text-ink'
   },
   error: {
-    container: 'border-forest border-l-coral bg-coral-tint text-forest',
+    container: 'border-ink border-l-4 bg-light-grey text-ink',
     icon: AlertCircle,
-    iconClass: 'text-forest'
+    iconClass: 'text-ink'
   },
   info: {
-    container: 'border-ivory-border border-l-forest bg-ivory-surface text-forest',
+    container: 'border-border bg-light-grey/70 text-ink',
     icon: Info,
-    iconClass: 'text-forest'
+    iconClass: 'text-ink-secondary'
   }
 };
 
 /**
- * Reusable three-colour status banner for loading, empty, error, and success states.
+ * Neutral minimalist status banner for loading, empty, error, and success states.
  */
 export function StateBanner({ variant = 'info', title, message, action = null }) {
   const style = VARIANT_STYLES[variant] || VARIANT_STYLES.info;
@@ -33,15 +33,13 @@ export function StateBanner({ variant = 'info', title, message, action = null })
   return (
     <div
       role={variant === 'error' ? 'alert' : 'status'}
-      className={`flex flex-wrap items-center justify-between gap-3 rounded-sm border border-l-4 px-4 py-3 ${style.container}`}
+      className={`flex flex-wrap items-center justify-between gap-3 rounded-lg border px-4 py-3 ${style.container}`}
     >
       <div className="flex items-start gap-3">
         <Icon className={`mt-0.5 h-4 w-4 shrink-0 ${style.iconClass}`} aria-hidden="true" />
         <div>
-          {title && (
-            <p className="font-display text-sm font-semibold tracking-tight text-forest">{title}</p>
-          )}
-          {message && <p className="mt-0.5 text-sm text-forest-muted">{message}</p>}
+          {title && <p className="text-sm font-semibold text-ink">{title}</p>}
+          {message && <p className="mt-0.5 text-[13px] text-ink-secondary">{message}</p>}
         </div>
       </div>
       {action && <div className="shrink-0">{action}</div>}

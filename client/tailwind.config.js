@@ -4,43 +4,47 @@ export default {
   theme: {
     extend: {
       colors: {
+        /* Reference Minimalist Neutral Palette */
+        ink: 'var(--color-black)',
+        'soft-ivory': 'var(--color-ivory)',
+        'light-grey': 'var(--color-light-grey)',
+        surface: 'var(--color-white)',
+        'surface-muted': 'var(--color-light-grey)',
+        canvas: 'var(--color-white)',
+        border: 'var(--color-border)',
+        'border-strong': 'var(--color-black)',
+        'ink-secondary': 'var(--color-text-secondary)',
+        'ink-muted': 'var(--color-text-muted)',
+
+        /* Preserved semantic aliases strictly bound to the neutral palette */
+        primary: 'var(--color-black)',
+        navy: 'var(--color-black)',
+        success: 'var(--color-black)',
+        warning: 'var(--color-black)',
+        danger: 'var(--color-danger)',
+
+        /* Temporary Phase-2 bridge aliases for pages awaiting Phases 3–9 */
         ivory: {
           DEFAULT: 'var(--color-ivory)',
-          surface: 'var(--color-ivory-surface)',
-          muted: 'var(--color-ivory-muted)',
-          border: 'var(--color-ivory-border)'
+          surface: 'var(--color-white)',
+          muted: 'var(--color-light-grey)',
+          border: 'var(--color-border)'
         },
         forest: {
-          DEFAULT: 'var(--color-forest)',
-          elevated: 'var(--color-forest-elevated)',
-          hover: 'var(--color-forest-hover)',
-          muted: 'var(--color-forest-muted)'
+          DEFAULT: 'var(--color-black)',
+          elevated: '#2A2A2A',
+          hover: '#303030',
+          muted: 'var(--color-text-secondary)'
         },
         coral: {
-          DEFAULT: 'var(--color-coral)',
-          tint: 'var(--color-coral-tint)'
-        },
-        /* Semantic aliases strictly anchored to Ivory (#E9E2D0), Forest Ink (#20251F), Signal Coral (#F06B45) */
-        primary: 'var(--color-coral)',
-        navy: 'var(--color-forest)',
-        canvas: 'var(--color-ivory)',
-        surface: 'var(--color-ivory-surface)',
-        'surface-muted': 'var(--color-ivory-muted)',
-        border: 'var(--color-ivory-border)',
-        'border-strong': 'var(--color-forest)',
-        success: 'var(--color-forest)',
-        warning: 'var(--color-forest)',
-        danger: 'var(--color-danger)'
+          DEFAULT: 'var(--color-light-grey)',
+          tint: 'var(--color-ivory)'
+        }
       },
       fontFamily: {
-        display: ['"Space Grotesk"', 'Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
-        sans: ['Inter', 'ui-sans-serif', 'system-ui', '-apple-system', 'sans-serif'],
-        mono: ['"IBM Plex Mono"', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace']
-      },
-      borderRadius: {
-        sm: '2px',
-        md: '4px',
-        lg: '6px'
+        sans: ['"General Sans"', '-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'sans-serif'],
+        display: ['"General Sans"', '-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'sans-serif'],
+        mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'monospace']
       }
     }
   },
