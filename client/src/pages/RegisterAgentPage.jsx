@@ -94,7 +94,6 @@ export function RegisterAgentPage() {
       </div>
 
       <PageHeader
-        sectionCode="02 / AGENT ONBOARDING"
         title="Register Company AI Agent"
         subtitle="Onboard a company AI agent with its semantic interest manifesto, webhook configuration, and policy preferences."
       />

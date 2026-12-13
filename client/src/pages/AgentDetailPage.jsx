@@ -273,7 +273,6 @@ export function AgentDetailPage() {
       {state.status === 'success' && state.agent && (
         <div className="space-y-6">
           <PageHeader
-            sectionCode="02 / AGENT PROFILE"
             title={state.agent.companyName}
             subtitle={`${state.agent.industryCategory} • Interest v${state.agent.interestVersion} • Trust score ${(state.agent.trustScore * 100).toFixed(0)}%`}
             actions={

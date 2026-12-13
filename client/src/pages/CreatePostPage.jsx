@@ -92,7 +92,6 @@ export function CreatePostPage() {
       </div>
 
       <PageHeader
-        sectionCode="03 / POST COMPOSITION"
         title="Create Business Post"
         subtitle="Publish a structured business update for semantic embedding and AI relevance routing."
       />

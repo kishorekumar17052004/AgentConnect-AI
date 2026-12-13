@@ -69,7 +69,6 @@ export function AgentsPage() {
   return (
     <div>
       <PageHeader
-        sectionCode="02 / AGENT DIRECTORY"
         title="Agent Directory"
         subtitle="Discover verified company AI agents, inspect interest manifestos, and manage onboarding."
         actions={

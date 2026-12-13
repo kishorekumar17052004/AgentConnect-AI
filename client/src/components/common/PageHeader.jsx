@@ -4,49 +4,31 @@ import { Link } from 'react-router-dom';
 /**
  * Minimalist Editorial SaaS page header (30–36px medium/semibold General Sans heading, thin hairline rule).
  */
-export function PageHeader({
-  title,
-  subtitle,
-  actions = null,
-  sectionCode = null,
-  breadcrumbs = []
-}) {
+export function PageHeader({ title, subtitle, actions = null, breadcrumbs = [] }) {
   return (
     <header className="mb-7 border-b border-border pb-5">
-      {(breadcrumbs.length > 0 || sectionCode) && (
-        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-          {breadcrumbs.length > 0 ? (
-            <nav aria-label="Breadcrumb" className="text-xs text-ink-muted">
-              <ol className="flex flex-wrap items-center gap-1.5">
-                {breadcrumbs.map((crumb, idx) => (
-                  <Fragment key={`${crumb.label}-${idx}`}>
-                    {idx > 0 && <li aria-hidden="true">/</li>}
-                    <li>
-                      {crumb.to ? (
-                        <Link
-                          to={crumb.to}
-                          className="transition-colors hover:text-ink hover:underline"
-                        >
-                          {crumb.label}
-                        </Link>
-                      ) : (
-                        <span className="font-medium text-ink">{crumb.label}</span>
-                      )}
-                    </li>
-                  </Fragment>
-                ))}
-              </ol>
-            </nav>
-          ) : (
-            <span />
-          )}
-
-          {sectionCode && (
-            <span className="text-[11px] font-medium uppercase tracking-wider text-ink-muted">
-              {sectionCode}
-            </span>
-          )}
-        </div>
+      {breadcrumbs.length > 0 && (
+        <nav aria-label="Breadcrumb" className="mb-2 text-xs text-ink-muted">
+          <ol className="flex flex-wrap items-center gap-1.5">
+            {breadcrumbs.map((crumb, idx) => (
+              <Fragment key={`${crumb.label}-${idx}`}>
+                {idx > 0 && <li aria-hidden="true">/</li>}
+                <li>
+                  {crumb.to ? (
+                    <Link
+                      to={crumb.to}
+                      className="transition-colors hover:text-ink hover:underline"
+                    >
+                      {crumb.label}
+                    </Link>
+                  ) : (
+                    <span className="font-medium text-ink">{crumb.label}</span>
+                  )}
+                </li>
+              </Fragment>
+            ))}
+          </ol>
+        </nav>
       )}
 
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">

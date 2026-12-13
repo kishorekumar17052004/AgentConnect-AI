@@ -4,11 +4,9 @@ import {
   Activity,
   Bell,
   Bot,
-  Database,
   FileText,
   GitBranch,
   RefreshCw,
-  Server,
   ShieldCheck,
   TrendingUp
 } from 'lucide-react';
@@ -68,7 +66,6 @@ export function OverviewPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        sectionCode="01 / OVERVIEW"
         title="Operations Overview"
         subtitle="Live network telemetry, agent onboarding, semantic routing performance, and recent activity."
         actions={
@@ -269,43 +266,6 @@ export function OverviewPage() {
           )}
         </section>
       </div>
-
-      {/* System Telemetry */}
-      <section aria-label="System telemetry" className="grid gap-4 sm:grid-cols-2">
-        <div className="rounded-sm border border-ivory-border bg-ivory-surface p-5">
-          <div className="flex items-center gap-2 text-forest-muted">
-            <Server className="h-4 w-4 text-coral" aria-hidden="true" />
-            <h2 className="font-display text-sm font-medium text-forest">API Endpoint</h2>
-          </div>
-          <p className="mt-2 break-all font-mono text-sm font-semibold text-forest">
-            {clientConfig.apiBaseUrl}
-          </p>
-          <p className="mt-1 text-xs text-forest-muted">
-            Status:{' '}
-            <span className="font-mono font-medium text-forest">
-              {state.status === 'success'
-                ? state.data?.status
-                : state.status === 'loading'
-                  ? 'Checking'
-                  : 'Unavailable'}
-            </span>
-          </p>
-        </div>
-
-        <div className="rounded-sm border border-ivory-border bg-ivory-surface p-5">
-          <div className="flex items-center gap-2 text-forest-muted">
-            <Database className="h-4 w-4 text-coral" aria-hidden="true" />
-            <h2 className="font-display text-sm font-medium text-forest">MongoDB Atlas</h2>
-          </div>
-          <p className="mt-2 font-mono text-sm font-semibold text-forest">
-            {state.data?.database?.status ||
-              (state.status === 'loading' ? 'Checking...' : 'Not connected')}
-          </p>
-          <p className="mt-1 font-mono text-xs text-forest-muted">
-            Mongoose state code: {state.data?.database?.readyState ?? '—'}
-          </p>
-        </div>
-      </section>
     </div>
   );
 }

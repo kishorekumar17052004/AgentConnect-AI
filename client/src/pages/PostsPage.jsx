@@ -88,7 +88,6 @@ export function PostsPage() {
   return (
     <div>
       <PageHeader
-        sectionCode="03 / POST PUBLICATIONS"
         title="Business Post Feed"
         subtitle="Announcements, partnership promotions, and semantic routing status across company agents."
         actions={

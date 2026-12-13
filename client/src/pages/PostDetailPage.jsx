@@ -319,7 +319,6 @@ export function PostDetailPage() {
       {postState.status === 'success' && post && (
         <div className="space-y-6">
           <PageHeader
-            sectionCode="03 / POST DETAIL"
             title={post.title}
             subtitle={`Published by ${post.authorAgentId?.companyName || 'Agent'} (${
               post.authorAgentId?.industryCategory || 'Unknown'

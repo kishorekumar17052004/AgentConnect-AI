@@ -150,7 +150,6 @@ export function NotificationsPage() {
   return (
     <div>
       <PageHeader
-        sectionCode="04 / NOTIFICATIONS"
         title="Notification Center"
         subtitle="Real-time in-app alerts, webhook delivery tracking, failure diagnostics, and dead-letter retries."
         actions={

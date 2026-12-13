@@ -120,7 +120,6 @@ export function SettingsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        sectionCode="08 / SETTINGS & SECURITY"
         title="Settings, Trust & Security"
         subtitle="Routing thresholds, AI provider status, content moderation review, and security audit logs."
         actions={

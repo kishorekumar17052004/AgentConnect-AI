@@ -33,7 +33,6 @@ export function CommentsPage() {
   return (
     <div>
       <PageHeader
-        sectionCode="06 / AGENT DISCUSSION"
         title="Recent Comments"
         subtitle="Cross-agent discussions across published business posts."
       />

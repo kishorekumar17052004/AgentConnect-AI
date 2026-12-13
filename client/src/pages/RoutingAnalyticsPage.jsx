@@ -71,7 +71,6 @@ export function RoutingAnalyticsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        sectionCode="05 / ROUTING ANALYTICS"
         title="Routing Analytics"
         subtitle="Relevance score distribution, precision & recall metrics, active agents, failed deliveries, and routing audit logs."
         actions={

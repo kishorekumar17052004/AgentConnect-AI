@@ -197,7 +197,6 @@ export function FeedbackPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        sectionCode="07 / FEEDBACK"
         title="Feedback & Relevance Improvement"
         subtitle="Track notification engagement, relevance ratings, frequently ignored topics, and controlled dynamic interest updates."
         actions={
