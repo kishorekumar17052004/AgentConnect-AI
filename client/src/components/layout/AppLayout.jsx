@@ -233,9 +233,6 @@ export function AppLayout() {
                 </span>
               )}
             </Link>
-            <span className="inline-flex items-center rounded-md border border-border bg-canvas px-2.5 py-1 text-xs font-medium text-slate-700">
-              Env: {clientConfig.mode}
-            </span>
           </div>
         </header>
 
