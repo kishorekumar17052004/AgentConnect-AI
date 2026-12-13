@@ -85,6 +85,17 @@ test('loadConfig forbids missing Redis or in-memory queue fallback in production
     ...VALID_SECRETS
   });
   assert.equal(prodConfig.useRedisQueue, true);
+  assert.equal(prodConfig.runEmbeddedWorker, false);
   assert.equal(prodConfig.routingQueueConcurrency, 6);
   assert.equal(prodConfig.routingQueueMaxRetries, 4);
+
+  const embeddedConfig = loadConfig({
+    NODE_ENV: 'production',
+    MONGODB_URI: 'mongodb://127.0.0.1:27017/agentconnect_prod',
+    REDIS_URL: 'rediss://:secret@redis.example.com:6380',
+    USE_REDIS_QUEUE: 'true',
+    RUN_EMBEDDED_WORKER: 'true',
+    ...VALID_SECRETS
+  });
+  assert.equal(embeddedConfig.runEmbeddedWorker, true);
 });

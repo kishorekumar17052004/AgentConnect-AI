@@ -5,11 +5,13 @@ import { connectDatabase, disconnectDatabase } from './config/database.js';
 import { createLogger } from './shared/logger.js';
 import { createApp } from './app.js';
 import { createSocketServer } from './modules/notifications/socketServer.js';
-import { createRoutingQueue } from './modules/routing/routingQueue.js';
+import { createRoutingQueue, ROUTING_QUEUE_NAME } from './modules/routing/routingQueue.js';
+import { NOTIFICATION_QUEUE_NAME } from './modules/notifications/notificationQueue.js';
 import { ensureBootstrapAdmin } from './modules/auth/adminBootstrap.js';
 import {
   createTrackedRedisConnection,
   maskRedisUrl,
+  startWorkerHeartbeat,
   subscribeSocketEvents
 } from './modules/notifications/redisManager.js';
 
@@ -28,25 +30,28 @@ async function startServer() {
   let queueConnectionStatus = 'in_memory_fallback';
   let redisBridgeSub = null;
   let unsubscribeSocketBridge = null;
+  let heartbeat = null;
 
   if (routingQueue.backend === 'bullmq_redis') {
     const check = await routingQueue.verifyConnection(3500);
     if (check.connected) {
       queueConnectionStatus = 'connected';
-      try {
-        redisBridgeSub = createTrackedRedisConnection(effectiveConfig.redisUrl, {
-          logger,
-          name: 'socket-event-subscriber',
-          maxRetriesPerRequest: null,
-          enableReadyCheck: false
-        });
-        unsubscribeSocketBridge = await subscribeSocketEvents(
-          redisBridgeSub.client,
-          socketServer,
-          logger
-        );
-      } catch (err) {
-        logger.warn({ error: err?.message }, 'Failed to subscribe to Redis socket bridge');
+      if (!effectiveConfig.runEmbeddedWorker) {
+        try {
+          redisBridgeSub = createTrackedRedisConnection(effectiveConfig.redisUrl, {
+            logger,
+            name: 'socket-event-subscriber',
+            maxRetriesPerRequest: null,
+            enableReadyCheck: false
+          });
+          unsubscribeSocketBridge = await subscribeSocketEvents(
+            redisBridgeSub.client,
+            socketServer,
+            logger
+          );
+        } catch (err) {
+          logger.warn({ error: err?.message }, 'Failed to subscribe to Redis socket bridge');
+        }
       }
     } else {
       logger.error(
@@ -91,19 +96,46 @@ async function startServer() {
     );
   }
 
+  const shouldRunEmbeddedWorker =
+    routingQueue.backend === 'in_memory' ||
+    (routingQueue.backend === 'bullmq_redis' && effectiveConfig.runEmbeddedWorker);
+
   const { app, notificationQueue, routingService } = createApp(effectiveConfig, {
     logger,
     socketServer,
-    routingQueue
+    routingQueue,
+    skipWorkerStart: !shouldRunEmbeddedWorker
   });
 
-  if (routingQueue.backend === 'in_memory') {
+  if (shouldRunEmbeddedWorker) {
+    routingQueue.onJobFailed(routingService.handleRoutingJobFailure);
     routingQueue.startWorker(async (job) => {
       if (job?.data?.routingJobRequestId) {
-        await routingService.processRoutingJob(job.data.routingJobRequestId);
+        return routingService.processRoutingJob(job.data.routingJobRequestId);
       }
+      return { skipped: true, reason: 'missing_routing_job_request_id' };
     });
+
+    if (routingQueue.backend === 'bullmq_redis' && routingQueue.redisClient) {
+      heartbeat = startWorkerHeartbeat(
+        routingQueue.redisClient,
+        {
+          mode: 'embedded_in_api',
+          queues: [ROUTING_QUEUE_NAME, NOTIFICATION_QUEUE_NAME],
+          routingConcurrency: effectiveConfig.routingQueueConcurrency,
+          notificationConcurrency: effectiveConfig.notificationQueueConcurrency
+        },
+        logger
+      );
+    }
   }
+
+  const workerMode =
+    routingQueue.backend !== 'bullmq_redis'
+      ? 'embedded_in_memory'
+      : effectiveConfig.runEmbeddedWorker
+        ? 'embedded_bullmq_redis'
+        : 'standalone_worker';
 
   httpServer.on('request', app);
 
@@ -116,7 +148,7 @@ async function startServer() {
         notificationQueueBackend: notificationQueue.backend,
         queueStatus: queueConnectionStatus,
         redisConnected: queueConnectionStatus === 'connected',
-        workerMode: routingQueue.backend === 'bullmq_redis' ? 'standalone_worker' : 'embedded_in_memory',
+        workerMode,
         routingConcurrency: effectiveConfig.routingQueueConcurrency,
         routingMaxRetries: effectiveConfig.routingQueueMaxRetries
       },
@@ -130,6 +162,7 @@ async function startServer() {
     shuttingDown = true;
     logger.info({ signal }, 'Graceful shutdown initiated');
     httpServer.close(async () => {
+      if (heartbeat) await heartbeat.stop();
       if (unsubscribeSocketBridge) await unsubscribeSocketBridge();
       if (redisBridgeSub?.client) await redisBridgeSub.client.quit().catch(() => {});
       await socketServer.close();
