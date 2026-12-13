@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { Suspense, memo, useCallback, useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { Menu, X, Network, LogOut, UserCircle2, Bell } from 'lucide-react';
 import { PRIMARY_NAV_ITEMS } from './navigation.js';
@@ -7,8 +7,11 @@ import { useAuth } from '../../context/AuthContext.jsx';
 import { tokenStorage } from '../../api/client.js';
 import { getUnreadCount } from '../../api/notificationsApi.js';
 import { createNotificationSocket } from '../../api/socketClient.js';
+import { preloadRoute } from '../../routes/routeLoaders.js';
+import { LoadingSkeleton } from '../common/LoadingSkeleton.jsx';
+import { RouteErrorBoundary } from '../common/RouteErrorBoundary.jsx';
 
-function NavList({ onNavigate }) {
+const NavList = memo(function NavList({ onNavigate }) {
   return (
     <nav aria-label="Primary navigation" className="flex-1 space-y-1 overflow-y-auto px-3 py-4">
       {PRIMARY_NAV_ITEMS.map((item) => {
@@ -19,6 +22,8 @@ function NavList({ onNavigate }) {
             to={item.to}
             end={item.to === '/'}
             onClick={onNavigate}
+            onMouseEnter={() => preloadRoute(item.to)}
+            onFocus={() => preloadRoute(item.to)}
             className={({ isActive }) =>
               `flex items-center justify-between gap-3 rounded-sm border-l-2 px-3 py-2 text-sm font-medium transition-colors ${
                 isActive
@@ -46,9 +51,9 @@ function NavList({ onNavigate }) {
       })}
     </nav>
   );
-}
+});
 
-function SidebarFooter({ user, onLogout }) {
+const SidebarFooter = memo(function SidebarFooter({ user, onLogout }) {
   return (
     <div className="shrink-0 border-t border-white/15 p-3">
       {user && (
@@ -72,10 +77,10 @@ function SidebarFooter({ user, onLogout }) {
       </button>
     </div>
   );
-}
+});
 
 /**
- * Enterprise application shell (Chocolate Brown #4B2E24, Soft Ivory #F6F7ED, Light Grey #F4F4F4, White #FFFFFF, Signal Coral #F06B45).
+ * Enterprise application shell with lazy-loaded socket client, route prefetching, and memoized nav.
  */
 export function AppLayout() {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
@@ -114,41 +119,67 @@ export function AppLayout() {
     if (!user) return undefined;
     refreshUnread();
 
+    let refreshTimer = null;
+    const scheduleRefresh = () => {
+      if (refreshTimer) clearTimeout(refreshTimer);
+      refreshTimer = setTimeout(() => {
+        refreshUnread();
+      }, 150);
+    };
+
     const handleLocalRefresh = () => {
       refreshUnread();
     };
     window.addEventListener('agentconnect:notifications-updated', handleLocalRefresh);
 
+    let disposed = false;
+    let activeSocket = null;
     const token = tokenStorage.get();
-    const socket = token ? createNotificationSocket(token) : null;
-    if (socket) {
-      socket.on('notification:unread_count', (stats) => {
-        if (typeof stats?.unreadCount === 'number') {
-          setUnreadCount(stats.unreadCount);
-        }
-      });
-      socket.on('notification:new', () => {
-        window.dispatchEvent(new CustomEvent('agentconnect:notifications-socket-event'));
-        refreshUnread();
-      });
-      socket.on('notification:updated', () => {
-        window.dispatchEvent(new CustomEvent('agentconnect:notifications-socket-event'));
-        refreshUnread();
-      });
+
+    if (token) {
+      Promise.resolve(createNotificationSocket(token))
+        .then((socket) => {
+          if (!socket) return;
+          if (disposed) {
+            socket.close();
+            return;
+          }
+          activeSocket = socket;
+          socket.on('notification:unread_count', (stats) => {
+            if (typeof stats?.unreadCount === 'number') {
+              setUnreadCount(stats.unreadCount);
+            }
+          });
+          socket.on('notification:new', () => {
+            window.dispatchEvent(new CustomEvent('agentconnect:notifications-socket-event'));
+            scheduleRefresh();
+          });
+          socket.on('notification:updated', () => {
+            window.dispatchEvent(new CustomEvent('agentconnect:notifications-socket-event'));
+            scheduleRefresh();
+          });
+        })
+        .catch(() => {
+          // Non-fatal if socket client fails to initialize
+        });
     }
 
     return () => {
+      disposed = true;
+      if (refreshTimer) clearTimeout(refreshTimer);
       window.removeEventListener('agentconnect:notifications-updated', handleLocalRefresh);
-      if (socket) {
-        socket.close();
+      if (activeSocket) {
+        activeSocket.close();
       }
     };
   }, [user, refreshUnread]);
 
-  const handleLogout = async () => {
+  const handleLogout = useCallback(async () => {
     await logout();
     navigate('/login', { replace: true });
-  };
+  }, [logout, navigate]);
+
+  const closeMobileNav = useCallback(() => setMobileNavOpen(false), []);
 
   return (
     <div className="min-h-screen overflow-x-clip bg-ivory text-forest lg:flex">
@@ -179,7 +210,7 @@ export function AppLayout() {
         >
           <div
             className="fixed inset-0 bg-forest/70"
-            onClick={() => setMobileNavOpen(false)}
+            onClick={closeMobileNav}
             aria-hidden="true"
           />
           <aside className="relative z-50 flex h-full max-h-screen w-64 flex-col overflow-hidden border-r border-forest-elevated bg-forest text-white">
@@ -192,14 +223,14 @@ export function AppLayout() {
               </div>
               <button
                 type="button"
-                onClick={() => setMobileNavOpen(false)}
+                onClick={closeMobileNav}
                 aria-label="Close navigation menu"
                 className="rounded-sm p-1.5 text-white/85 hover:bg-forest-hover hover:text-white"
               >
                 <X className="h-5 w-5" aria-hidden="true" />
               </button>
             </div>
-            <NavList onNavigate={() => setMobileNavOpen(false)} />
+            <NavList onNavigate={closeMobileNav} />
             <SidebarFooter user={user} onLogout={handleLogout} />
           </aside>
         </div>
@@ -225,6 +256,8 @@ export function AppLayout() {
           <div className="flex items-center gap-2 sm:gap-3">
             <Link
               to="/notifications"
+              onMouseEnter={() => preloadRoute('/notifications')}
+              onFocus={() => preloadRoute('/notifications')}
               aria-label={
                 unreadCount > 0
                   ? `Notification center (${unreadCount} unread)`
@@ -247,7 +280,11 @@ export function AppLayout() {
 
         <main className="flex-1 p-4 sm:p-6">
           <div className="mx-auto max-w-6xl">
-            <Outlet />
+            <RouteErrorBoundary>
+              <Suspense fallback={<LoadingSkeleton rows={4} />}>
+                <Outlet />
+              </Suspense>
+            </RouteErrorBoundary>
           </div>
         </main>
       </div>

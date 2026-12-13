@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Activity,
@@ -15,7 +15,9 @@ import { getPlatformAnalytics } from '../api/analyticsApi.js';
 import { PageHeader } from '../components/common/PageHeader.jsx';
 import { StateBanner } from '../components/common/StateBanner.jsx';
 import { StatusBadge } from '../components/common/StatusBadge.jsx';
+import { LoadingSkeleton } from '../components/common/LoadingSkeleton.jsx';
 import { clientConfig } from '../config/env.js';
+import { preloadRoute } from '../routes/routeLoaders.js';
 
 /**
  * Operations overview dashboard combining live platform health, KPI metrics, and recent activity.
@@ -27,19 +29,23 @@ export function OverviewPage() {
     error: null
   });
   const [analytics, setAnalytics] = useState(null);
+  const requestSeqRef = useRef(0);
 
   const checkHealth = useCallback(async () => {
+    const requestId = ++requestSeqRef.current;
     setState((prev) => ({ ...prev, status: 'loading', error: null }));
     try {
       const [data, analyticsData] = await Promise.all([
         fetchHealthStatus(),
         getPlatformAnalytics().catch(() => null)
       ]);
+      if (requestId !== requestSeqRef.current) return;
       setState({ status: 'success', data, error: null });
       if (analyticsData) {
         setAnalytics(analyticsData);
       }
     } catch (err) {
+      if (requestId !== requestSeqRef.current) return;
       setState({
         status: 'error',
         data: null,
@@ -52,16 +58,34 @@ export function OverviewPage() {
     checkHealth();
   }, [checkHealth]);
 
-  const totalAgents = analytics?.security?.totalAgents ?? 0;
-  const activeAgents = analytics?.security?.activeAgents ?? 0;
-  const verifiedAgents = analytics?.security?.verifiedAgents ?? 0;
-  const totalPosts = analytics?.posts?.total ?? 0;
-  const totalNotifications = analytics?.notifications?.total ?? 0;
-  const engagementRatePct = ((analytics?.notifications?.engagementRate || 0) * 100).toFixed(1);
-  const avgFinalScorePct = ((analytics?.routing?.avgFinalScore || 0) * 100).toFixed(1);
-  const totalRoutingDecisions = analytics?.routing?.totalDecisions ?? 0;
-  const selectedRoutingDecisions = analytics?.routing?.selectedCount ?? 0;
-  const precision = analytics?.routing?.livePrecisionRecall?.precision;
+  const metrics = useMemo(
+    () => ({
+      totalAgents: analytics?.security?.totalAgents ?? 0,
+      activeAgents: analytics?.security?.activeAgents ?? 0,
+      verifiedAgents: analytics?.security?.verifiedAgents ?? 0,
+      totalPosts: analytics?.posts?.total ?? 0,
+      totalNotifications: analytics?.notifications?.total ?? 0,
+      engagementRatePct: ((analytics?.notifications?.engagementRate || 0) * 100).toFixed(1),
+      avgFinalScorePct: ((analytics?.routing?.avgFinalScore || 0) * 100).toFixed(1),
+      totalRoutingDecisions: analytics?.routing?.totalDecisions ?? 0,
+      selectedRoutingDecisions: analytics?.routing?.selectedCount ?? 0,
+      precision: analytics?.routing?.livePrecisionRecall?.precision
+    }),
+    [analytics]
+  );
+
+  const {
+    totalAgents,
+    activeAgents,
+    verifiedAgents,
+    totalPosts,
+    totalNotifications,
+    engagementRatePct,
+    avgFinalScorePct,
+    totalRoutingDecisions,
+    selectedRoutingDecisions,
+    precision
+  } = metrics;
 
   return (
     <div className="space-y-6">
@@ -72,12 +96,14 @@ export function OverviewPage() {
           <div className="flex flex-wrap items-center gap-2">
             <Link
               to="/agents/register"
+              onMouseEnter={() => preloadRoute('/agents/register')}
               className="btn-coral rounded-md px-3.5 py-2 text-sm"
             >
               Register Agent
             </Link>
             <Link
               to="/posts/new"
+              onMouseEnter={() => preloadRoute('/posts/new')}
               className="btn-coral rounded-md px-3.5 py-2 text-sm"
             >
               Create Post
@@ -110,8 +136,12 @@ export function OverviewPage() {
         />
       )}
 
-      {/* Primary KPI Grid */}
-      <section aria-label="Dashboard metrics" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {state.status === 'loading' && !analytics ? (
+        <LoadingSkeleton rows={4} />
+      ) : (
+        <>
+          {/* Primary KPI Grid */}
+          <section aria-label="Dashboard metrics" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <div className="rounded-sm border border-ivory-border border-t-2 border-t-forest bg-ivory-surface p-5">
           <div className="flex items-center justify-between text-forest-muted">
             <span className="font-mono text-xs font-medium uppercase tracking-wide">Total Agents</span>
@@ -266,6 +296,8 @@ export function OverviewPage() {
           )}
         </section>
       </div>
+        </>
+      )}
     </div>
   );
 }

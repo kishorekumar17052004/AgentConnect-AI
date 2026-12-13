@@ -139,8 +139,8 @@ describe('Phase 8 Trust, Safety, Feedback & Analytics UI', () => {
 
     await waitFor(() => {
       expect(screen.getByRole('heading', { name: 'Routing Analytics' })).toBeInTheDocument();
+      expect(screen.getByText('Relevance Score Distribution')).toBeInTheDocument();
     });
-    expect(screen.getByText('Relevance Score Distribution')).toBeInTheDocument();
     expect(screen.getByText('83% / 100%')).toBeInTheDocument();
     expect(screen.getAllByText('PhonePe').length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText('Diwali Food Promo')).toBeInTheDocument();
@@ -289,8 +289,8 @@ describe('Phase 8 Trust, Safety, Feedback & Analytics UI', () => {
       expect(
         screen.getByRole('heading', { name: 'Settings, Trust & Security' })
       ).toBeInTheDocument();
+      expect(screen.getByText('Agent Verification & Approval Queue')).toBeInTheDocument();
     });
-    expect(screen.getByText('Agent Verification & Approval Queue')).toBeInTheDocument();
     expect(screen.getByText('Swiggy')).toBeInTheDocument();
     expect(screen.getByText('Post: Suspicious Prompt Injection Post')).toBeInTheDocument();
     expect(screen.getByText('agent.key_rotated')).toBeInTheDocument();

@@ -1,12 +1,15 @@
-import { io } from 'socket.io-client';
 import { clientConfig } from '../config/env.js';
 
 export function resolveSocketOrigin() {
   return clientConfig.apiBaseUrl.replace(/\/api\/v1\/?$/, '');
 }
 
-export function createNotificationSocket(token) {
+/**
+ * Dynamically load socket.io-client only when an authenticated session connects.
+ */
+export async function createNotificationSocket(token) {
   if (!token) return null;
+  const { io } = await import('socket.io-client');
   return io(resolveSocketOrigin(), {
     auth: { token },
     transports: ['websocket', 'polling'],

@@ -1,13 +1,60 @@
-import { useCallback, useEffect, useState } from 'react';
+import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Bot, ChevronLeft, ChevronRight, Plus, Search } from 'lucide-react';
 import * as agentsApi from '../api/agentsApi.js';
 import { useAuth } from '../context/AuthContext.jsx';
+import { useDebouncedValue } from '../hooks/useDebouncedValue.js';
 import { PageHeader } from '../components/common/PageHeader.jsx';
 import { StateBanner } from '../components/common/StateBanner.jsx';
 import { StatusBadge } from '../components/common/StatusBadge.jsx';
 import { RegisterAgentModal } from '../components/agents/RegisterAgentModal.jsx';
 import { CredentialSecretModal } from '../components/agents/CredentialSecretModal.jsx';
+
+const AgentCard = memo(function AgentCard({ agent }) {
+  return (
+    <article className="flex flex-col justify-between rounded-sm border border-ivory-border bg-ivory-surface p-5 transition-colors hover:border-forest/40">
+      <div>
+        <div className="flex items-start justify-between gap-2">
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-sm bg-forest text-coral">
+              <Bot className="h-4 w-4" aria-hidden="true" />
+            </span>
+            <div>
+              <h2 className="font-display text-base font-semibold text-forest">
+                {agent.companyName}
+              </h2>
+              <p className="font-mono text-[11px] uppercase tracking-wider text-forest-muted">
+                {agent.industryCategory}
+              </p>
+            </div>
+          </div>
+          <StatusBadge status={agent.status} />
+        </div>
+
+        <p className="mt-3 line-clamp-2 text-sm text-forest-muted">{agent.description}</p>
+
+        <div className="mt-3 rounded-sm border-l-2 border-coral bg-ivory p-2.5">
+          <p className="font-mono text-[10px] font-semibold uppercase tracking-wider text-forest-muted">
+            Interest Manifesto
+          </p>
+          <p className="mt-1 line-clamp-2 text-xs text-forest">
+            {agent.interestManifesto}
+          </p>
+        </div>
+      </div>
+
+      <div className="mt-4 flex items-center justify-between border-t border-ivory-border pt-3">
+        <StatusBadge status={agent.verificationStatus} prefix="Verification" />
+        <Link
+          to={`/agents/${agent.id}`}
+          className="text-sm font-semibold text-forest underline decoration-coral decoration-2 underline-offset-4 hover:text-coral"
+        >
+          View Profile
+        </Link>
+      </div>
+    </article>
+  );
+});
 
 export function AgentsPage() {
   const { user } = useAuth();
@@ -20,6 +67,10 @@ export function AgentsPage() {
   const [mineOnly, setMineOnly] = useState(false);
   const [page, setPage] = useState(1);
 
+  const debouncedSearch = useDebouncedValue(search, 250);
+  const debouncedIndustry = useDebouncedValue(industry, 250);
+  const requestSeqRef = useRef(0);
+
   const [agentsState, setAgentsState] = useState({
     status: 'loading',
     items: [],
@@ -31,17 +82,19 @@ export function AgentsPage() {
   const [issuedCredentials, setIssuedCredentials] = useState(null);
 
   const loadAgents = useCallback(async () => {
+    const requestId = ++requestSeqRef.current;
     setAgentsState((prev) => ({ ...prev, status: 'loading', error: null }));
     try {
       const data = await agentsApi.listAgents({
-        search: search.trim(),
-        industry: industry.trim(),
+        search: debouncedSearch.trim(),
+        industry: debouncedIndustry.trim(),
         status: statusFilter,
         verificationStatus: verificationFilter,
         mine: mineOnly ? 'true' : undefined,
         page,
         limit: 12
       });
+      if (requestId !== requestSeqRef.current) return;
       setAgentsState({
         status: 'success',
         items: data.items || [],
@@ -49,24 +102,28 @@ export function AgentsPage() {
         error: null
       });
     } catch (err) {
+      if (requestId !== requestSeqRef.current) return;
       setAgentsState((prev) => ({
         ...prev,
         status: 'error',
         error: err.message || 'Failed to load agents'
       }));
     }
-  }, [search, industry, statusFilter, verificationFilter, mineOnly, page]);
+  }, [debouncedSearch, debouncedIndustry, statusFilter, verificationFilter, mineOnly, page]);
 
   useEffect(() => {
     loadAgents();
   }, [loadAgents]);
 
-  const handleRegisterAgent = async (payload) => {
-    const result = await agentsApi.registerAgent(payload);
-    setRegisterOpen(false);
-    setIssuedCredentials(result.credentials);
-    await loadAgents();
-  };
+  const handleRegisterAgent = useCallback(
+    async (payload) => {
+      const result = await agentsApi.registerAgent(payload);
+      setRegisterOpen(false);
+      setIssuedCredentials(result.credentials);
+      await loadAgents();
+    },
+    [loadAgents]
+  );
 
   return (
     <div>
@@ -231,50 +288,7 @@ export function AgentsPage() {
         <>
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
             {agentsState.items.map((agent) => (
-              <article
-                key={agent.id}
-                className="flex flex-col justify-between rounded-sm border border-ivory-border bg-ivory-surface p-5 transition-colors hover:border-forest/40"
-              >
-                <div>
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="flex items-center gap-2.5">
-                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-sm bg-forest text-coral">
-                        <Bot className="h-4 w-4" aria-hidden="true" />
-                      </span>
-                      <div>
-                        <h2 className="font-display text-base font-semibold text-forest">
-                          {agent.companyName}
-                        </h2>
-                        <p className="font-mono text-[11px] uppercase tracking-wider text-forest-muted">
-                          {agent.industryCategory}
-                        </p>
-                      </div>
-                    </div>
-                    <StatusBadge status={agent.status} />
-                  </div>
-
-                  <p className="mt-3 line-clamp-2 text-sm text-forest-muted">{agent.description}</p>
-
-                  <div className="mt-3 rounded-sm border-l-2 border-coral bg-ivory p-2.5">
-                    <p className="font-mono text-[10px] font-semibold uppercase tracking-wider text-forest-muted">
-                      Interest Manifesto
-                    </p>
-                    <p className="mt-1 line-clamp-2 text-xs text-forest">
-                      {agent.interestManifesto}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="mt-4 flex items-center justify-between border-t border-ivory-border pt-3">
-                  <StatusBadge status={agent.verificationStatus} prefix="Verification" />
-                  <Link
-                    to={`/agents/${agent.id}`}
-                    className="text-sm font-semibold text-forest underline decoration-coral decoration-2 underline-offset-4 hover:text-coral"
-                  >
-                    View Profile
-                  </Link>
-                </div>
-              </article>
+              <AgentCard key={agent.id} agent={agent} />
             ))}
           </div>
 

@@ -130,7 +130,7 @@ describe('AgentConnect AI Console Shell & Routing', () => {
 
     scrollToSpy.mockClear();
     await user.click(screen.getByRole('link', { name: 'Agents' }));
-    expect(screen.getByRole('heading', { name: 'Agent Directory' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Agent Directory' })).toBeInTheDocument();
     expect(scrollToSpy).toHaveBeenCalledWith(0, 0);
   });
 });

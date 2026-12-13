@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { RefreshCw, GitBranch, AlertTriangle, Award } from 'lucide-react';
 import * as analyticsApi from '../api/analyticsApi.js';
+import { useDebouncedValue } from '../hooks/useDebouncedValue.js';
 import { PageHeader } from '../components/common/PageHeader.jsx';
 import { StateBanner } from '../components/common/StateBanner.jsx';
 import { StatusBadge } from '../components/common/StatusBadge.jsx';
@@ -23,7 +24,12 @@ export function RoutingAnalyticsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
+  const debouncedPostId = useDebouncedValue(filters.postId, 250);
+  const debouncedCandidateId = useDebouncedValue(filters.candidateAgentId, 250);
+  const requestSeqRef = useRef(0);
+
   const loadAnalytics = useCallback(async () => {
+    const requestId = ++requestSeqRef.current;
     setLoading(true);
     setError(null);
     try {
@@ -31,28 +37,32 @@ export function RoutingAnalyticsPage() {
         analyticsApi.getPlatformAnalytics(),
         analyticsApi.listRoutingLogs({
           decision: filters.decision || undefined,
-          postId: filters.postId.trim() || undefined,
-          candidateAgentId: filters.candidateAgentId.trim() || undefined,
+          postId: debouncedPostId.trim() || undefined,
+          candidateAgentId: debouncedCandidateId.trim() || undefined,
           from: filters.from ? new Date(filters.from).toISOString() : undefined,
           to: filters.to ? new Date(filters.to).toISOString() : undefined,
           page: filters.page,
           limit: 20
         })
       ]);
+      if (requestId !== requestSeqRef.current) return;
       setOverview(overviewRes);
       setLogsState({
         items: logsRes.items || [],
         pagination: logsRes.pagination || { page: 1, limit: 20, total: 0, totalPages: 1 }
       });
     } catch (err) {
+      if (requestId !== requestSeqRef.current) return;
       setError(err.message || 'Failed to load routing analytics');
     } finally {
-      setLoading(false);
+      if (requestId === requestSeqRef.current) {
+        setLoading(false);
+      }
     }
   }, [
     filters.decision,
-    filters.postId,
-    filters.candidateAgentId,
+    debouncedPostId,
+    debouncedCandidateId,
     filters.from,
     filters.to,
     filters.page
@@ -63,9 +73,9 @@ export function RoutingAnalyticsPage() {
   }, [loadAnalytics]);
 
   const routing = overview?.routing;
-  const maxBucketTotal = Math.max(
-    1,
-    ...(routing?.scoreDistribution || []).map((b) => b.total || 0)
+  const maxBucketTotal = useMemo(
+    () => Math.max(1, ...(routing?.scoreDistribution || []).map((b) => b.total || 0)),
+    [routing?.scoreDistribution]
   );
 
   return (

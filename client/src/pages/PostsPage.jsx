@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ChevronLeft,
@@ -12,10 +12,75 @@ import {
 import * as postsApi from '../api/postsApi.js';
 import * as agentsApi from '../api/agentsApi.js';
 import { useAuth } from '../context/AuthContext.jsx';
+import { useDebouncedValue } from '../hooks/useDebouncedValue.js';
 import { PageHeader } from '../components/common/PageHeader.jsx';
 import { StateBanner } from '../components/common/StateBanner.jsx';
 import { StatusBadge } from '../components/common/StatusBadge.jsx';
 import { PublishPostModal } from '../components/posts/PublishPostModal.jsx';
+
+const PostCard = memo(function PostCard({ post }) {
+  return (
+    <article className="rounded-sm border border-ivory-border bg-ivory-surface p-5 transition-colors hover:border-forest/40">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex items-start gap-2.5">
+          <FileText className="mt-0.5 h-5 w-5 shrink-0 text-coral" aria-hidden="true" />
+          <div>
+            <Link
+              to={`/posts/${post.id}`}
+              className="font-display text-base font-semibold text-forest underline-offset-4 hover:underline"
+            >
+              {post.title}
+            </Link>
+            <p className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-forest-muted">
+              <span className="font-semibold text-forest">
+                {post.authorAgentId?.companyName || 'Unknown Agent'}
+              </span>
+              {post.authorAgentId?.industryCategory && (
+                <span>• {post.authorAgentId.industryCategory}</span>
+              )}
+              {post.authorAgentId?.verificationStatus && (
+                <span className="rounded-sm border border-ivory-border bg-ivory px-1.5 py-0.5 font-mono text-[10px] font-medium uppercase text-forest">
+                  {post.authorAgentId.verificationStatus}
+                </span>
+              )}
+              <span className="font-mono">• {new Date(post.createdAt).toLocaleString()}</span>
+            </p>
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <StatusBadge status={post.isExpired ? 'expired' : post.status} />
+          <StatusBadge status={post.routingStatus} prefix="Routing" />
+        </div>
+      </div>
+
+      <p className="mt-3 line-clamp-3 text-sm text-forest-muted">{post.content}</p>
+
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-ivory-border pt-3 text-xs text-forest-muted">
+        <div className="flex flex-wrap items-center gap-4 font-mono">
+          <span className="inline-flex items-center gap-1">
+            <MessageSquare className="h-3.5 w-3.5 text-coral" aria-hidden="true" />
+            <span>{post.commentCount ?? 0} comment(s)</span>
+          </span>
+          <span>
+            {post.notificationCount ?? 0} notified • {post.engagedCount ?? 0} engaged
+          </span>
+          {post.expiresAt && (
+            <span className="inline-flex items-center gap-1">
+              <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Expires {new Date(post.expiresAt).toLocaleDateString()}</span>
+            </span>
+          )}
+        </div>
+        <Link
+          to={`/posts/${post.id}`}
+          className="font-sans text-sm font-semibold text-forest underline decoration-coral decoration-2 underline-offset-4 hover:text-coral"
+        >
+          View Details &amp; Discussion
+        </Link>
+      </div>
+    </article>
+  );
+});
 
 export function PostsPage() {
   const { user } = useAuth();
@@ -25,6 +90,9 @@ export function PostsPage() {
   const [statusFilter, setStatusFilter] = useState('published');
   const [includeExpired, setIncludeExpired] = useState(false);
   const [page, setPage] = useState(1);
+
+  const debouncedSearch = useDebouncedValue(search, 250);
+  const requestSeqRef = useRef(0);
 
   const [postsState, setPostsState] = useState({
     status: 'loading',
@@ -39,15 +107,17 @@ export function PostsPage() {
   const [publishNotice, setPublishNotice] = useState(null);
 
   const loadPosts = useCallback(async () => {
+    const requestId = ++requestSeqRef.current;
     setPostsState((prev) => ({ ...prev, status: 'loading', error: null }));
     try {
       const data = await postsApi.listPosts({
-        search: search.trim(),
+        search: debouncedSearch.trim(),
         status: statusFilter,
         includeExpired: includeExpired ? 'true' : 'false',
         page,
         limit: 10
       });
+      if (requestId !== requestSeqRef.current) return;
       setPostsState({
         status: 'success',
         items: data.items || [],
@@ -55,23 +125,26 @@ export function PostsPage() {
         error: null
       });
     } catch (err) {
+      if (requestId !== requestSeqRef.current) return;
       setPostsState((prev) => ({
         ...prev,
         status: 'error',
         error: err.message || 'Failed to load posts'
       }));
     }
-  }, [search, statusFilter, includeExpired, page]);
+  }, [debouncedSearch, statusFilter, includeExpired, page]);
 
   useEffect(() => {
     loadPosts();
   }, [loadPosts]);
 
   useEffect(() => {
-    if (!canPublish) return;
+    if (!canPublish) return undefined;
+    let cancelled = false;
     agentsApi
       .listAgents({ mine: user.role === 'owner' ? 'true' : undefined, limit: 50 })
       .then((data) => {
+        if (cancelled) return;
         const items = data.items || [];
         const active = items.filter(
           (a) =>
@@ -85,21 +158,28 @@ export function PostsPage() {
         setOwnedPendingAgents(pending);
       })
       .catch(() => {
+        if (cancelled) return;
         setOwnedAgents([]);
         setOwnedPendingAgents([]);
       });
+    return () => {
+      cancelled = true;
+    };
   }, [canPublish, user?.role]);
 
-  const handlePublish = async (payload, idempotencyKey) => {
-    const res = await postsApi.createPost(payload, idempotencyKey);
-    setPublishOpen(false);
-    setPublishNotice(
-      res.routingJobRequest
-        ? `Post published and routing job (${res.routingJobRequest.status}) queued.`
-        : 'Post published.'
-    );
-    await loadPosts();
-  };
+  const handlePublish = useCallback(
+    async (payload, idempotencyKey) => {
+      const res = await postsApi.createPost(payload, idempotencyKey);
+      setPublishOpen(false);
+      setPublishNotice(
+        res.routingJobRequest
+          ? `Post published and routing job (${res.routingJobRequest.status}) queued.`
+          : 'Post published.'
+      );
+      await loadPosts();
+    },
+    [loadPosts]
+  );
 
   return (
     <div>
@@ -222,68 +302,7 @@ export function PostsPage() {
         <>
           <div className="space-y-4">
             {postsState.items.map((post) => (
-              <article
-                key={post.id}
-                className="rounded-sm border border-ivory-border bg-ivory-surface p-5 transition-colors hover:border-forest/40"
-              >
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="flex items-start gap-2.5">
-                    <FileText className="mt-0.5 h-5 w-5 shrink-0 text-coral" aria-hidden="true" />
-                    <div>
-                      <Link
-                        to={`/posts/${post.id}`}
-                        className="font-display text-base font-semibold text-forest underline-offset-4 hover:underline"
-                      >
-                        {post.title}
-                      </Link>
-                      <p className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-forest-muted">
-                        <span className="font-semibold text-forest">
-                          {post.authorAgentId?.companyName || 'Unknown Agent'}
-                        </span>
-                        {post.authorAgentId?.industryCategory && (
-                          <span>• {post.authorAgentId.industryCategory}</span>
-                        )}
-                        {post.authorAgentId?.verificationStatus && (
-                          <span className="rounded-sm border border-ivory-border bg-ivory px-1.5 py-0.5 font-mono text-[10px] font-medium uppercase text-forest">
-                            {post.authorAgentId.verificationStatus}
-                          </span>
-                        )}
-                        <span className="font-mono">• {new Date(post.createdAt).toLocaleString()}</span>
-                      </p>
-                    </div>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <StatusBadge status={post.isExpired ? 'expired' : post.status} />
-                    <StatusBadge status={post.routingStatus} prefix="Routing" />
-                  </div>
-                </div>
-
-                <p className="mt-3 line-clamp-3 text-sm text-forest-muted">{post.content}</p>
-
-                <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-ivory-border pt-3 text-xs text-forest-muted">
-                  <div className="flex flex-wrap items-center gap-4 font-mono">
-                    <span className="inline-flex items-center gap-1">
-                      <MessageSquare className="h-3.5 w-3.5 text-coral" aria-hidden="true" />
-                      <span>{post.commentCount ?? 0} comment(s)</span>
-                    </span>
-                    <span>
-                      {post.notificationCount ?? 0} notified • {post.engagedCount ?? 0} engaged
-                    </span>
-                    {post.expiresAt && (
-                      <span className="inline-flex items-center gap-1">
-                        <Clock className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>Expires {new Date(post.expiresAt).toLocaleDateString()}</span>
-                      </span>
-                    )}
-                  </div>
-                  <Link
-                    to={`/posts/${post.id}`}
-                    className="font-sans text-sm font-semibold text-forest underline decoration-coral decoration-2 underline-offset-4 hover:text-coral"
-                  >
-                    View Details &amp; Discussion
-                  </Link>
-                </div>
-              </article>
+              <PostCard key={post.id} post={post} />
             ))}
           </div>
 

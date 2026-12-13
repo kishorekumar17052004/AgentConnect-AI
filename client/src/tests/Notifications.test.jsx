@@ -120,13 +120,13 @@ describe('Notification Center UI', () => {
 
     await waitFor(() => {
       expect(screen.getByRole('heading', { name: 'Notification Center' })).toBeInTheDocument();
+      expect(screen.getByText('Diwali Food Delivery Promotion')).toBeInTheDocument();
     });
 
     // Unread badge visible
     expect(screen.getByTestId('unread-badge')).toHaveTextContent('2');
 
     // Notification history and delivery statuses rendered
-    expect(screen.getByText('Diwali Food Delivery Promotion')).toBeInTheDocument();
     expect(screen.getByText('Weekend Merchant Cashback')).toBeInTheDocument();
     expect(screen.getAllByText('Delivered').length).toBeGreaterThanOrEqual(2);
     expect(screen.getAllByText('Failed').length).toBeGreaterThanOrEqual(2);

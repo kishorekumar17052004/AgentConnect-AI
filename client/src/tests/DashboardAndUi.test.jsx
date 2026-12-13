@@ -247,7 +247,7 @@ describe('Phase 9 Complete Dashboard, Theme, Validation & Routing Views', () => 
     );
 
     // Validation catches empty company name
-    await user.click(screen.getByRole('button', { name: 'Register Agent' }));
+    await user.click(await screen.findByRole('button', { name: 'Register Agent' }));
     expect(screen.getByText('Company name must be at least 2 characters.')).toBeInTheDocument();
 
     await user.type(screen.getByLabelText('Company Name'), 'Zomato');
