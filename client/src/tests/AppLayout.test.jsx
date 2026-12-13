@@ -69,9 +69,9 @@ describe('AgentConnect AI Console Shell & Routing', () => {
     expect(screen.getByText('Priya Sharma')).toBeInTheDocument();
 
     await waitFor(() => {
-      expect(screen.getByText('API and database connected')).toBeInTheDocument();
+      expect(screen.getByText('connected')).toBeInTheDocument();
     });
-    expect(screen.getByText('connected')).toBeInTheDocument();
+    expect(screen.getByText('ok')).toBeInTheDocument();
   });
 
   it('renders error banner when backend health endpoint fails', async () => {

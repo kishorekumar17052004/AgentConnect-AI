@@ -112,14 +112,6 @@ export function OverviewPage() {
         />
       )}
 
-      {state.status === 'success' && state.data && (
-        <StateBanner
-          variant="success"
-          title="API and database connected"
-          message={`Service ${state.data.service} responded in ${state.data.environment} mode (status: ${state.data.status}).`}
-        />
-      )}
-
       {/* Primary KPI Grid */}
       <section aria-label="Dashboard metrics" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <div className="rounded-lg border border-border bg-surface p-5">
