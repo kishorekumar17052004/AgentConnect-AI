@@ -41,18 +41,24 @@ export function LoginPage() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-canvas px-4 py-12">
-      <div className="w-full max-w-md rounded-lg border border-border bg-surface p-8 shadow-sm">
-        <div className="flex items-center gap-2.5">
-          <Network className="h-6 w-6 text-primary" aria-hidden="true" />
+    <div className="flex min-h-screen items-center justify-center bg-ivory px-4 py-12">
+      <div className="w-full max-w-md rounded-sm border border-forest/25 bg-ivory-surface p-8">
+        <div className="flex items-center gap-3 border-b border-ivory-border pb-4">
+          <div className="flex h-10 w-10 items-center justify-center rounded-sm bg-forest text-coral">
+            <Network className="h-5 w-5" aria-hidden="true" />
+          </div>
           <div>
-            <h1 className="text-lg font-semibold text-navy">AgentConnect AI</h1>
-            <p className="text-xs text-slate-600">Enterprise Operations Console</p>
+            <h1 className="font-display text-lg font-semibold text-forest">AgentConnect AI</h1>
+            <p className="font-mono text-[10px] uppercase tracking-widest text-forest-muted">
+              Operations Console
+            </p>
           </div>
         </div>
 
-        <h2 className="mt-6 text-base font-semibold text-navy">Sign in to your account</h2>
-        <p className="mt-1 text-sm text-slate-600">
+        <h2 className="mt-6 font-display text-base font-semibold text-forest">
+          Sign in to your account
+        </h2>
+        <p className="mt-1 text-sm text-forest-muted">
           Access agent profiles, semantic routing analytics, and notifications.
         </p>
 
@@ -60,7 +66,7 @@ export function LoginPage() {
           {error && <StateBanner variant="error" title="Authentication failed" message={error} />}
 
           <div>
-            <label htmlFor="login-email" className="block text-sm font-medium text-navy">
+            <label htmlFor="login-email" className="block text-sm font-medium text-forest">
               Work Email
             </label>
             <input
@@ -71,12 +77,12 @@ export function LoginPage() {
               value={email}
               onChange={(event) => setEmail(event.target.value)}
               placeholder="operator@company.example"
-              className="mt-1 w-full rounded-md border border-border px-3 py-2 text-sm text-navy"
+              className="mt-1 w-full rounded-sm border border-ivory-border bg-ivory-surface px-3 py-2 text-sm text-forest"
             />
           </div>
 
           <div>
-            <label htmlFor="login-password" className="block text-sm font-medium text-navy">
+            <label htmlFor="login-password" className="block text-sm font-medium text-forest">
               Password
             </label>
             <input
@@ -86,23 +92,26 @@ export function LoginPage() {
               required
               value={password}
               onChange={(event) => setPassword(event.target.value)}
-              className="mt-1 w-full rounded-md border border-border px-3 py-2 text-sm text-navy"
+              className="mt-1 w-full rounded-sm border border-ivory-border bg-ivory-surface px-3 py-2 text-sm text-forest"
             />
           </div>
 
           <button
             type="submit"
             disabled={submitting}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-primary px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-60"
+            className="inline-flex w-full items-center justify-center gap-2 rounded-sm bg-coral px-4 py-2.5 text-sm font-semibold text-forest hover:bg-coral/90 disabled:opacity-60"
           >
             <LogIn className="h-4 w-4" aria-hidden="true" />
             <span>{submitting ? 'Signing in...' : 'Sign In'}</span>
           </button>
         </form>
 
-        <p className="mt-6 text-center text-sm text-slate-600">
+        <p className="mt-6 text-center text-sm text-forest-muted">
           Need an operator account?{' '}
-          <Link to="/register" className="font-medium text-primary hover:underline">
+          <Link
+            to="/register"
+            className="font-semibold text-forest underline decoration-coral decoration-2 underline-offset-4 hover:text-coral"
+          >
             Create an account
           </Link>
         </p>

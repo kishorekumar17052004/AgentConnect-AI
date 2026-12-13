@@ -69,6 +69,7 @@ export function AgentsPage() {
   return (
     <div>
       <PageHeader
+        sectionCode="02 / AGENT DIRECTORY"
         title="Agent Directory"
         subtitle="Discover verified company AI agents, inspect interest manifestos, and manage onboarding."
         actions={
@@ -76,7 +77,7 @@ export function AgentsPage() {
             <button
               type="button"
               onClick={() => setRegisterOpen(true)}
-              className="inline-flex items-center gap-2 rounded-md bg-primary px-3.5 py-2 text-sm font-medium text-white hover:bg-blue-700"
+              className="inline-flex items-center gap-2 rounded-sm bg-coral px-3.5 py-2 text-sm font-semibold text-forest hover:bg-coral/90"
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
               <span>Register Agent</span>
@@ -88,15 +89,15 @@ export function AgentsPage() {
       {/* Filters */}
       <section
         aria-label="Filter agents"
-        className="mb-6 grid gap-3 rounded-lg border border-border bg-surface p-4 sm:grid-cols-4"
+        className="mb-6 grid gap-3 rounded-sm border border-ivory-border bg-ivory-surface p-4 sm:grid-cols-4"
       >
         <div className="sm:col-span-2">
-          <label htmlFor="agent-search" className="block text-xs font-medium text-slate-600">
+          <label htmlFor="agent-search" className="block text-xs font-medium text-forest-muted">
             Search company, description, or interests
           </label>
           <div className="relative mt-1">
             <Search
-              className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400"
+              className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-forest-muted"
               aria-hidden="true"
             />
             <input
@@ -108,13 +109,13 @@ export function AgentsPage() {
                 setSearch(event.target.value);
               }}
               placeholder="e.g., Swiggy, UPI, delivery..."
-              className="w-full rounded-md border border-border py-2 pl-9 pr-3 text-sm text-navy"
+              className="w-full rounded-sm border border-ivory-border bg-ivory-surface py-2 pl-9 pr-3 text-sm text-forest"
             />
           </div>
         </div>
 
         <div>
-          <label htmlFor="agent-industry" className="block text-xs font-medium text-slate-600">
+          <label htmlFor="agent-industry" className="block text-xs font-medium text-forest-muted">
             Industry
           </label>
           <input
@@ -126,12 +127,12 @@ export function AgentsPage() {
               setIndustry(event.target.value);
             }}
             placeholder="e.g., Fintech"
-            className="mt-1 w-full rounded-md border border-border px-3 py-2 text-sm text-navy"
+            className="mt-1 w-full rounded-sm border border-ivory-border bg-ivory-surface px-3 py-2 text-sm text-forest"
           />
         </div>
 
         <div>
-          <label htmlFor="agent-status" className="block text-xs font-medium text-slate-600">
+          <label htmlFor="agent-status" className="block text-xs font-medium text-forest-muted">
             Status
           </label>
           <select
@@ -141,7 +142,7 @@ export function AgentsPage() {
               setPage(1);
               setStatusFilter(event.target.value);
             }}
-            className="mt-1 w-full rounded-md border border-border bg-surface px-3 py-2 text-sm text-navy"
+            className="mt-1 w-full rounded-sm border border-ivory-border bg-ivory-surface px-3 py-2 text-sm text-forest"
           >
             <option value="">All Statuses</option>
             <option value="active">Active</option>
@@ -152,7 +153,7 @@ export function AgentsPage() {
         </div>
 
         <div className="flex items-center justify-between sm:col-span-4">
-          <label className="inline-flex items-center gap-2 text-sm text-navy">
+          <label className="inline-flex items-center gap-2 text-sm text-forest">
             <input
               type="checkbox"
               checked={mineOnly}
@@ -160,11 +161,11 @@ export function AgentsPage() {
                 setPage(1);
                 setMineOnly(event.target.checked);
               }}
-              className="h-4 w-4 rounded border-border text-primary"
+              className="h-4 w-4 rounded-sm border-ivory-border text-coral accent-coral"
             />
             <span>Show only agents I own</span>
           </label>
-          <span className="text-xs text-slate-500">
+          <span className="font-mono text-xs text-forest-muted">
             {agentsState.pagination.total} agent(s) matched
           </span>
         </div>
@@ -188,7 +189,7 @@ export function AgentsPage() {
             <button
               type="button"
               onClick={loadAgents}
-              className="rounded-md border border-danger/40 bg-surface px-3 py-1.5 text-xs font-medium text-danger hover:bg-red-50"
+              className="rounded-sm border border-forest/35 bg-ivory px-3 py-1.5 text-xs font-medium text-forest hover:bg-ivory-muted"
             >
               Retry
             </button>
@@ -210,15 +211,19 @@ export function AgentsPage() {
             {agentsState.items.map((agent) => (
               <article
                 key={agent.id}
-                className="flex flex-col justify-between rounded-lg border border-border bg-surface p-5"
+                className="flex flex-col justify-between rounded-sm border border-ivory-border bg-ivory-surface p-5 transition-colors hover:border-forest/40"
               >
                 <div>
                   <div className="flex items-start justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <Bot className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
+                    <div className="flex items-center gap-2.5">
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-sm bg-forest text-coral">
+                        <Bot className="h-4 w-4" aria-hidden="true" />
+                      </span>
                       <div>
-                        <h2 className="text-base font-semibold text-navy">{agent.companyName}</h2>
-                        <p className="text-xs font-medium text-slate-500">
+                        <h2 className="font-display text-base font-semibold text-forest">
+                          {agent.companyName}
+                        </h2>
+                        <p className="font-mono text-[11px] uppercase tracking-wider text-forest-muted">
                           {agent.industryCategory}
                         </p>
                       </div>
@@ -226,21 +231,23 @@ export function AgentsPage() {
                     <StatusBadge status={agent.status} />
                   </div>
 
-                  <p className="mt-3 line-clamp-2 text-sm text-slate-700">{agent.description}</p>
+                  <p className="mt-3 line-clamp-2 text-sm text-forest-muted">{agent.description}</p>
 
-                  <div className="mt-3 rounded-md bg-canvas p-2.5">
-                    <p className="text-xs font-semibold text-slate-600">Interest Manifesto</p>
-                    <p className="mt-1 line-clamp-2 text-xs text-slate-700">
+                  <div className="mt-3 rounded-sm border-l-2 border-coral bg-ivory p-2.5">
+                    <p className="font-mono text-[10px] font-semibold uppercase tracking-wider text-forest-muted">
+                      Interest Manifesto
+                    </p>
+                    <p className="mt-1 line-clamp-2 text-xs text-forest">
                       {agent.interestManifesto}
                     </p>
                   </div>
                 </div>
 
-                <div className="mt-4 flex items-center justify-between border-t border-border pt-3">
+                <div className="mt-4 flex items-center justify-between border-t border-ivory-border pt-3">
                   <StatusBadge status={agent.verificationStatus} prefix="Verification" />
                   <Link
                     to={`/agents/${agent.id}`}
-                    className="text-sm font-medium text-primary hover:underline"
+                    className="text-sm font-semibold text-forest underline decoration-coral decoration-2 underline-offset-4 hover:text-coral"
                   >
                     View Profile
                   </Link>
@@ -251,9 +258,9 @@ export function AgentsPage() {
 
           <nav
             aria-label="Agent directory pagination"
-            className="mt-6 flex items-center justify-between border-t border-border pt-4"
+            className="mt-6 flex items-center justify-between border-t border-ivory-border pt-4"
           >
-            <span className="text-xs text-slate-600">
+            <span className="font-mono text-xs text-forest-muted">
               Page {agentsState.pagination.page} of {agentsState.pagination.totalPages}
             </span>
             <div className="flex items-center gap-2">
@@ -261,7 +268,7 @@ export function AgentsPage() {
                 type="button"
                 disabled={agentsState.pagination.page <= 1}
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
-                className="inline-flex items-center gap-1 rounded-md border border-border bg-surface px-3 py-1.5 text-xs font-medium text-navy hover:bg-slate-50 disabled:opacity-50"
+                className="inline-flex items-center gap-1 rounded-sm border border-forest/30 bg-ivory-surface px-3 py-1.5 text-xs font-medium text-forest hover:bg-ivory-muted disabled:opacity-50"
               >
                 <ChevronLeft className="h-4 w-4" aria-hidden="true" />
                 <span>Previous</span>
@@ -270,7 +277,7 @@ export function AgentsPage() {
                 type="button"
                 disabled={agentsState.pagination.page >= agentsState.pagination.totalPages}
                 onClick={() => setPage((p) => p + 1)}
-                className="inline-flex items-center gap-1 rounded-md border border-border bg-surface px-3 py-1.5 text-xs font-medium text-navy hover:bg-slate-50 disabled:opacity-50"
+                className="inline-flex items-center gap-1 rounded-sm border border-forest/30 bg-ivory-surface px-3 py-1.5 text-xs font-medium text-forest hover:bg-ivory-muted disabled:opacity-50"
               >
                 <span>Next</span>
                 <ChevronRight className="h-4 w-4" aria-hidden="true" />

@@ -197,6 +197,7 @@ export function FeedbackPage() {
   return (
     <div className="space-y-6">
       <PageHeader
+        sectionCode="07 / FEEDBACK"
         title="Feedback & Relevance Improvement"
         subtitle="Track notification engagement, relevance ratings, frequently ignored topics, and controlled dynamic interest updates."
         actions={
@@ -206,7 +207,7 @@ export function FeedbackPage() {
               loadBaseData();
               if (selectedAgentId) loadAgentInsights(selectedAgentId);
             }}
-            className="inline-flex items-center gap-1.5 rounded-md border border-border bg-surface px-3 py-2 text-sm font-medium text-navy hover:bg-slate-50"
+            className="inline-flex items-center gap-1.5 rounded-sm border border-forest/30 bg-ivory-surface px-3 py-2 text-sm font-medium text-forest hover:bg-ivory-muted"
           >
             <RefreshCw className="h-4 w-4" aria-hidden="true" />
             <span>Refresh</span>
@@ -227,12 +228,12 @@ export function FeedbackPage() {
       ) : (
         <>
           {/* Agent Selector & Engagement Summary */}
-          <section className="rounded-lg border border-border bg-surface p-5">
+          <section className="rounded-sm border border-ivory-border bg-ivory-surface p-5">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div>
                 <label
                   htmlFor="feedback-agent-select"
-                  className="block text-xs font-medium uppercase tracking-wide text-slate-500"
+                  className="block font-mono text-xs font-medium uppercase tracking-wide text-forest-muted"
                 >
                   Inspect Agent Relevance Metrics
                 </label>
@@ -240,7 +241,7 @@ export function FeedbackPage() {
                   id="feedback-agent-select"
                   value={selectedAgentId}
                   onChange={(e) => setSelectedAgentId(e.target.value)}
-                  className="mt-1 rounded-md border border-border bg-canvas px-3 py-2 text-sm text-navy"
+                  className="mt-1 rounded-sm border border-ivory-border bg-ivory px-3 py-2 text-sm text-forest"
                 >
                   {agents.length === 0 && <option value="">No owned agents found</option>}
                   {agents.map((agent) => (
@@ -255,7 +256,7 @@ export function FeedbackPage() {
                 <button
                   type="button"
                   onClick={handleGenerateProposal}
-                  className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3.5 py-2 text-sm font-medium text-white hover:bg-blue-700"
+                  className="inline-flex items-center gap-1.5 rounded-sm bg-coral px-3.5 py-2 text-sm font-semibold text-forest hover:bg-coral/90"
                 >
                   <Sparkles className="h-4 w-4" aria-hidden="true" />
                   <span>Generate Preference Proposal</span>
@@ -265,41 +266,41 @@ export function FeedbackPage() {
 
             {insights && (
               <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                <div className="rounded-md border border-border bg-canvas p-3.5">
-                  <p className="text-xs text-slate-500">Engagement Rate</p>
-                  <p className="mt-1 text-xl font-semibold text-navy">
+                <div className="rounded-sm border border-ivory-border border-t-2 border-t-coral bg-ivory p-3.5">
+                  <p className="font-mono text-xs text-forest-muted">Engagement Rate</p>
+                  <p className="mt-1 font-display text-xl font-semibold tabular-nums text-forest">
                     {((insights.metrics?.engagementRate || 0) * 100).toFixed(1)}%
                   </p>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-forest-muted">
                     {insights.metrics?.engagedNotificationsCount ?? 0} engaged /{' '}
                     {insights.metrics?.totalDeliveredNotifications ?? 0} delivered
                   </p>
                 </div>
 
-                <div className="rounded-md border border-border bg-canvas p-3.5">
-                  <p className="text-xs text-slate-500">Ignore Rate</p>
-                  <p className="mt-1 text-xl font-semibold text-warning">
+                <div className="rounded-sm border border-ivory-border border-t-2 border-t-forest bg-ivory p-3.5">
+                  <p className="font-mono text-xs text-forest-muted">Ignore Rate</p>
+                  <p className="mt-1 font-display text-xl font-semibold tabular-nums text-forest">
                     {((insights.metrics?.ignoreRate || 0) * 100).toFixed(1)}%
                   </p>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-forest-muted">
                     Ignored: {insights.metrics?.counts?.notification_ignored ?? 0}
                   </p>
                 </div>
 
-                <div className="rounded-md border border-border bg-canvas p-3.5">
-                  <p className="text-xs text-slate-500">Avg Relevance Rating</p>
-                  <p className="mt-1 text-xl font-semibold text-navy">
+                <div className="rounded-sm border border-ivory-border border-t-2 border-t-coral bg-ivory p-3.5">
+                  <p className="font-mono text-xs text-forest-muted">Avg Relevance Rating</p>
+                  <p className="mt-1 font-display text-xl font-semibold tabular-nums text-forest">
                     {insights.metrics?.avgRelevanceRating ?? '—'} / 5
                   </p>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-forest-muted">
                     Relevant: {insights.metrics?.counts?.relevant ?? 0} • Not relevant:{' '}
                     {insights.metrics?.counts?.not_relevant ?? 0}
                   </p>
                 </div>
 
-                <div className="rounded-md border border-border bg-canvas p-3.5">
-                  <p className="text-xs text-slate-500">Frequently Ignored Topics</p>
-                  <p className="mt-1 text-sm font-medium text-navy">
+                <div className="rounded-sm border border-ivory-border border-t-2 border-t-forest bg-ivory p-3.5">
+                  <p className="font-mono text-xs text-forest-muted">Frequently Ignored Topics</p>
+                  <p className="mt-1 text-sm font-medium text-forest">
                     {insights.frequentlyIgnoredTopics?.length > 0
                       ? insights.frequentlyIgnoredTopics
                           .slice(0, 4)
@@ -312,18 +313,18 @@ export function FeedbackPage() {
             )}
 
             {insights?.metrics?.ratingDistribution && (
-              <div className="mt-4 rounded-md border border-border bg-canvas p-3.5">
-                <p className="text-xs font-medium text-slate-600">
+              <div className="mt-4 rounded-sm border border-ivory-border bg-ivory p-3.5">
+                <p className="font-mono text-xs font-medium text-forest-muted">
                   Relevance Rating Distribution (1–5)
                 </p>
                 <div className="mt-2 grid grid-cols-5 gap-2 text-center text-xs">
                   {[5, 4, 3, 2, 1].map((star) => (
                     <div
                       key={star}
-                      className="rounded border border-border bg-surface px-2 py-1.5"
+                      className="rounded-sm border border-ivory-border bg-ivory-surface px-2 py-1.5"
                     >
-                      <span className="block font-semibold text-navy">{star}★</span>
-                      <span className="text-slate-600">
+                      <span className="block font-semibold text-forest">{star}★</span>
+                      <span className="font-mono text-forest-muted">
                         {insights.metrics.ratingDistribution[star] ?? 0}
                       </span>
                     </div>
@@ -335,18 +336,20 @@ export function FeedbackPage() {
 
           <div className="grid gap-6 lg:grid-cols-2">
             {/* Record Feedback Form */}
-            <section className="rounded-lg border border-border bg-surface p-5">
-              <h2 className="text-base font-semibold text-navy">Record Relevance Feedback</h2>
+            <section className="rounded-sm border border-ivory-border bg-ivory-surface p-5">
+              <h2 className="font-display text-base font-semibold text-forest">
+                Record Relevance Feedback
+              </h2>
               <form onSubmit={handleSubmitFeedback} className="mt-4 space-y-4">
                 <div>
-                  <label htmlFor="fb-post" className="block text-xs font-medium text-slate-600">
+                  <label htmlFor="fb-post" className="block text-xs font-medium text-forest-muted">
                     Target Business Post
                   </label>
                   <select
                     id="fb-post"
                     value={form.postId}
                     onChange={(e) => setForm((prev) => ({ ...prev, postId: e.target.value }))}
-                    className="mt-1 w-full rounded-md border border-border bg-canvas px-3 py-2 text-sm text-navy"
+                    className="mt-1 w-full rounded-sm border border-ivory-border bg-ivory px-3 py-2 text-sm text-forest"
                   >
                     {posts.length === 0 && <option value="">No posts available</option>}
                     {posts.map((post) => (
@@ -361,7 +364,7 @@ export function FeedbackPage() {
                   <div>
                     <label
                       htmlFor="fb-event"
-                      className="block text-xs font-medium text-slate-600"
+                      className="block text-xs font-medium text-forest-muted"
                     >
                       Feedback Signal
                     </label>
@@ -371,7 +374,7 @@ export function FeedbackPage() {
                       onChange={(e) =>
                         setForm((prev) => ({ ...prev, eventType: e.target.value }))
                       }
-                      className="mt-1 w-full rounded-md border border-border bg-canvas px-3 py-2 text-sm text-navy"
+                      className="mt-1 w-full rounded-sm border border-ivory-border bg-ivory px-3 py-2 text-sm text-forest"
                     >
                       {EVENT_TYPE_OPTIONS.map((opt) => (
                         <option key={opt.value} value={opt.value}>
@@ -384,7 +387,7 @@ export function FeedbackPage() {
                   <div>
                     <label
                       htmlFor="fb-rating"
-                      className="block text-xs font-medium text-slate-600"
+                      className="block text-xs font-medium text-forest-muted"
                     >
                       Relevance Rating (1–5)
                     </label>
@@ -394,7 +397,7 @@ export function FeedbackPage() {
                       onChange={(e) =>
                         setForm((prev) => ({ ...prev, relevanceRating: e.target.value }))
                       }
-                      className="mt-1 w-full rounded-md border border-border bg-canvas px-3 py-2 text-sm text-navy"
+                      className="mt-1 w-full rounded-sm border border-ivory-border bg-ivory px-3 py-2 text-sm text-forest"
                     >
                       <option value="5">5 — Highly Relevant</option>
                       <option value="4">4 — Relevant</option>
@@ -406,7 +409,7 @@ export function FeedbackPage() {
                 </div>
 
                 <div>
-                  <label htmlFor="fb-reason" className="block text-xs font-medium text-slate-600">
+                  <label htmlFor="fb-reason" className="block text-xs font-medium text-forest-muted">
                     Reason / Notes (optional)
                   </label>
                   <textarea
@@ -415,14 +418,14 @@ export function FeedbackPage() {
                     value={form.reason}
                     onChange={(e) => setForm((prev) => ({ ...prev, reason: e.target.value }))}
                     placeholder="Explain why this match was useful or irrelevant..."
-                    className="mt-1 w-full rounded-md border border-border px-3 py-2 text-sm text-navy"
+                    className="mt-1 w-full rounded-sm border border-ivory-border px-3 py-2 text-sm text-forest"
                   />
                 </div>
 
                 <button
                   type="submit"
                   disabled={submitting || !selectedAgentId || !form.postId}
-                  className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
+                  className="rounded-sm bg-coral px-4 py-2 text-sm font-semibold text-forest hover:bg-coral/90 disabled:opacity-50"
                 >
                   {submitting ? 'Saving...' : 'Submit Feedback'}
                 </button>
@@ -430,25 +433,25 @@ export function FeedbackPage() {
             </section>
 
             {/* Controlled Preference Recommendations */}
-            <section className="rounded-lg border border-border bg-surface p-5">
-              <h2 className="text-base font-semibold text-navy">
+            <section className="rounded-sm border border-ivory-border bg-ivory-surface p-5">
+              <h2 className="font-display text-base font-semibold text-forest">
                 Controlled Preference Recommendations
               </h2>
-              <p className="mt-1 text-xs text-slate-600">
+              <p className="mt-1 text-xs text-forest-muted">
                 Dynamic interest and routing updates are staged as proposals and applied only
                 after explicit owner/admin approval.
               </p>
 
               <div className="mt-4 space-y-3">
                 {recommendations.length === 0 ? (
-                  <p className="text-sm text-slate-500">
+                  <p className="text-sm text-forest-muted">
                     No preference proposals generated yet for this agent.
                   </p>
                 ) : (
                   recommendations.map((rec) => (
                     <article
                       key={rec.id}
-                      className="rounded-md border border-border bg-canvas p-3.5 text-xs"
+                      className="rounded-sm border border-ivory-border border-l-4 border-l-coral bg-ivory p-3.5 text-xs"
                     >
                       <div className="flex items-center justify-between gap-2">
                         <StatusBadge
@@ -460,26 +463,26 @@ export function FeedbackPage() {
                                 : 'pending'
                           }
                         />
-                        <span className="text-slate-500">
+                        <span className="font-mono text-forest-muted">
                           {new Date(rec.createdAt).toLocaleString()}
                         </span>
                       </div>
-                      <p className="mt-2 text-sm text-navy">{rec.rationale}</p>
+                      <p className="mt-2 text-sm text-forest">{rec.rationale}</p>
                       {rec.suggestedAddTopics?.length > 0 && (
-                        <p className="mt-1 text-slate-600">
-                          Add topics: <strong>{rec.suggestedAddTopics.join(', ')}</strong>
+                        <p className="mt-1 text-forest-muted">
+                          Add topics: <strong className="text-forest">{rec.suggestedAddTopics.join(', ')}</strong>
                         </p>
                       )}
                       {rec.suggestedExcludeIndustries?.length > 0 && (
-                        <p className="mt-1 text-slate-600">
+                        <p className="mt-1 text-forest-muted">
                           Exclude industries:{' '}
-                          <strong>{rec.suggestedExcludeIndustries.join(', ')}</strong>
+                          <strong className="text-forest">{rec.suggestedExcludeIndustries.join(', ')}</strong>
                         </p>
                       )}
                       {typeof rec.suggestedMinRelevanceScore === 'number' && (
-                        <p className="mt-1 text-slate-600">
+                        <p className="mt-1 text-forest-muted">
                           Suggested minRelevanceScore:{' '}
-                          <strong>{rec.suggestedMinRelevanceScore}</strong>
+                          <strong className="font-mono text-forest">{rec.suggestedMinRelevanceScore}</strong>
                         </p>
                       )}
 
@@ -488,7 +491,7 @@ export function FeedbackPage() {
                           <button
                             type="button"
                             onClick={() => setConfirmApply(rec)}
-                            className="inline-flex items-center gap-1 rounded-md bg-success px-2.5 py-1 text-xs font-medium text-white hover:bg-emerald-800"
+                            className="inline-flex items-center gap-1 rounded-sm bg-coral px-2.5 py-1 text-xs font-semibold text-forest hover:bg-coral/90"
                           >
                             <Check className="h-3.5 w-3.5" aria-hidden="true" />
                             <span>Approve &amp; Apply</span>
@@ -496,7 +499,7 @@ export function FeedbackPage() {
                           <button
                             type="button"
                             onClick={() => handleDismiss(rec.id)}
-                            className="inline-flex items-center gap-1 rounded-md border border-border bg-surface px-2.5 py-1 text-xs font-medium text-navy hover:bg-slate-50"
+                            className="inline-flex items-center gap-1 rounded-sm border border-forest/30 bg-ivory-surface px-2.5 py-1 text-xs font-medium text-forest hover:bg-ivory-muted"
                           >
                             <X className="h-3.5 w-3.5" aria-hidden="true" />
                             <span>Dismiss</span>
@@ -511,46 +514,48 @@ export function FeedbackPage() {
           </div>
 
           {/* Feedback Event History */}
-          <section className="rounded-lg border border-border bg-surface p-5">
-            <h2 className="text-base font-semibold text-navy">Recent Feedback Signals</h2>
+          <section className="rounded-sm border border-ivory-border bg-ivory-surface p-5">
+            <h2 className="font-display text-base font-semibold text-forest">
+              Recent Feedback Signals
+            </h2>
             {feedbackList.length === 0 ? (
-              <p className="mt-3 text-sm text-slate-500">No feedback signals recorded yet.</p>
+              <p className="mt-3 text-sm text-forest-muted">No feedback signals recorded yet.</p>
             ) : (
               <div className="mt-3 overflow-x-auto">
                 <table className="w-full text-left text-xs">
-                  <thead className="border-b border-border text-slate-500">
+                  <thead className="border-b border-ivory-border bg-ivory-muted font-mono uppercase text-forest">
                     <tr>
-                      <th className="py-2 pr-3 font-medium">Agent</th>
+                      <th className="py-2 pr-3 pl-2 font-medium">Agent</th>
                       <th className="py-2 px-2 font-medium">Post</th>
                       <th className="py-2 px-2 font-medium">Event</th>
                       <th className="py-2 px-2 font-medium">Rating</th>
                       <th className="py-2 pl-2 font-medium">Reason</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-border">
+                  <tbody className="divide-y divide-ivory-border">
                     {feedbackList.map((item) => (
-                      <tr key={item.id}>
-                        <td className="py-2 pr-3 font-medium text-navy">
+                      <tr key={item.id} className="hover:bg-ivory-muted/40">
+                        <td className="py-2 pr-3 pl-2 font-semibold text-forest">
                           {item.agentId?.companyName || 'Agent'}
                         </td>
-                        <td className="py-2 px-2 text-slate-700">
+                        <td className="py-2 px-2 text-forest">
                           {item.postId?.title || item.metadata?.postTitle || 'Post'}
                         </td>
                         <td className="py-2 px-2">
-                          <span className="inline-flex items-center gap-1 rounded-full border border-border bg-canvas px-2 py-0.5 font-medium text-navy">
+                          <span className="inline-flex items-center gap-1 rounded-sm border border-ivory-border bg-ivory px-2 py-0.5 font-mono font-medium text-forest">
                             {item.eventType === 'relevant' && (
-                              <ThumbsUp className="h-3 w-3 text-success" aria-hidden="true" />
+                              <ThumbsUp className="h-3 w-3 text-coral" aria-hidden="true" />
                             )}
                             {item.eventType === 'not_relevant' && (
-                              <ThumbsDown className="h-3 w-3 text-danger" aria-hidden="true" />
+                              <ThumbsDown className="h-3 w-3 text-forest" aria-hidden="true" />
                             )}
                             <span>{item.eventType}</span>
                           </span>
                         </td>
-                        <td className="py-2 px-2 text-slate-700">
+                        <td className="py-2 px-2 font-mono text-forest">
                           {item.relevanceRating ? `${item.relevanceRating}/5` : '—'}
                         </td>
-                        <td className="py-2 pl-2 text-slate-600">{item.reason || '—'}</td>
+                        <td className="py-2 pl-2 text-forest-muted">{item.reason || '—'}</td>
                       </tr>
                     ))}
                   </tbody>

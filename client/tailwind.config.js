@@ -1,37 +1,35 @@
 /** @type {import('tailwindcss').Config} */
 export default {
-  darkMode: 'class',
   content: ['./index.html', './src/App.jsx', './src/**/*.{js,jsx}'],
   theme: {
     extend: {
       colors: {
         ivory: {
-          DEFAULT: '#E9E2D0',
-          bright: '#F4EFE3',
-          recessed: '#DDD4BE',
-          hairline: '#C8BFA8'
+          DEFAULT: 'var(--color-ivory)',
+          surface: 'var(--color-ivory-surface)',
+          muted: 'var(--color-ivory-muted)',
+          border: 'var(--color-ivory-border)'
         },
-        ink: {
-          DEFAULT: '#20251F',
-          deep: '#151914',
-          muted: '#485046',
-          subtle: '#646C61'
+        forest: {
+          DEFAULT: 'var(--color-forest)',
+          elevated: 'var(--color-forest-elevated)',
+          hover: 'var(--color-forest-hover)',
+          muted: 'var(--color-forest-muted)'
         },
         coral: {
-          DEFAULT: '#F06B45',
-          ink: '#B33C1B',
-          tint: '#F7DDD1'
+          DEFAULT: 'var(--color-coral)',
+          tint: 'var(--color-coral-tint)'
         },
-        /* Semantic tokens mapped strictly to tonal variations of Ivory, Forest Ink, and Signal Coral */
-        primary: 'var(--color-primary)',
-        navy: 'var(--color-navy)',
-        canvas: 'var(--color-canvas)',
-        surface: 'var(--color-surface)',
-        'surface-muted': 'var(--color-surface-muted)',
-        border: 'var(--color-border)',
-        'border-strong': 'var(--color-border-strong)',
-        success: 'var(--color-success)',
-        warning: 'var(--color-warning)',
+        /* Semantic aliases strictly anchored to Ivory (#E9E2D0), Forest Ink (#20251F), Signal Coral (#F06B45) */
+        primary: 'var(--color-coral)',
+        navy: 'var(--color-forest)',
+        canvas: 'var(--color-ivory)',
+        surface: 'var(--color-ivory-surface)',
+        'surface-muted': 'var(--color-ivory-muted)',
+        border: 'var(--color-ivory-border)',
+        'border-strong': 'var(--color-forest)',
+        success: 'var(--color-forest)',
+        warning: 'var(--color-forest)',
         danger: 'var(--color-danger)'
       },
       fontFamily: {

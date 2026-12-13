@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
-import { Menu, X, Network, LogOut, UserCircle2, Bell, Moon, Sun } from 'lucide-react';
+import { Menu, X, Network, LogOut, UserCircle2, Bell } from 'lucide-react';
 import { PRIMARY_NAV_ITEMS } from './navigation.js';
 import { clientConfig } from '../../config/env.js';
 import { useAuth } from '../../context/AuthContext.jsx';
@@ -20,15 +20,27 @@ function NavList({ onNavigate }) {
             end={item.to === '/'}
             onClick={onNavigate}
             className={({ isActive }) =>
-              `flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
+              `flex items-center justify-between gap-3 rounded-sm border-l-2 px-3 py-2 text-sm font-medium transition-colors ${
                 isActive
-                  ? 'bg-primary text-white'
-                  : 'text-slate-300 hover:bg-slate-800 hover:text-white'
+                  ? 'border-coral bg-forest-hover text-ivory font-semibold'
+                  : 'border-transparent text-ivory/80 hover:bg-forest-hover hover:text-ivory'
               }`
             }
           >
-            <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>{item.label}</span>
+            {({ isActive }) => (
+              <>
+                <span className="flex items-center gap-3">
+                  <Icon
+                    className={`h-4 w-4 shrink-0 ${isActive ? 'text-coral' : 'text-ivory/80'}`}
+                    aria-hidden="true"
+                  />
+                  <span>{item.label}</span>
+                </span>
+                {isActive && (
+                  <span className="h-1.5 w-1.5 rounded-full bg-coral" aria-hidden="true" />
+                )}
+              </>
+            )}
           </NavLink>
         );
       })}
@@ -37,38 +49,13 @@ function NavList({ onNavigate }) {
 }
 
 /**
- * Reusable enterprise operations console layout shell with responsive sidebar and topbar.
+ * Three-colour enterprise application shell (Warm Ivory #E9E2D0, Forest Ink #20251F, Signal Coral #F06B45).
  */
 export function AppLayout() {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
-  const [theme, setTheme] = useState(() => {
-    try {
-      return window.localStorage.getItem('agentconnect_theme') === 'dark' ? 'dark' : 'light';
-    } catch {
-      return 'light';
-    }
-  });
   const { user, logout } = useAuth();
   const navigate = useNavigate();
-
-  useEffect(() => {
-    const root = document.documentElement;
-    if (theme === 'dark') {
-      root.classList.add('dark');
-    } else {
-      root.classList.remove('dark');
-    }
-    try {
-      window.localStorage.setItem('agentconnect_theme', theme);
-    } catch {
-      // Ignore storage failures in restricted contexts
-    }
-  }, [theme]);
-
-  const toggleTheme = () => {
-    setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
-  };
 
   const refreshUnread = useCallback(async () => {
     try {
@@ -122,33 +109,39 @@ export function AppLayout() {
   };
 
   return (
-    <div className="min-h-screen bg-canvas text-navy lg:flex">
+    <div className="min-h-screen bg-ivory text-forest lg:flex">
       {/* Desktop sidebar */}
-      <aside className="hidden w-64 shrink-0 flex-col bg-slate-900 text-white lg:flex">
-        <div className="flex h-16 items-center gap-2.5 border-b border-slate-800 px-5">
-          <Network className="h-6 w-6 text-blue-400" aria-hidden="true" />
+      <aside className="hidden w-64 shrink-0 flex-col border-r border-forest-elevated bg-forest text-ivory lg:flex">
+        <div className="flex h-16 items-center gap-2.5 border-b border-ivory/15 px-5">
+          <Network className="h-6 w-6 text-coral" aria-hidden="true" />
           <div>
-            <p className="text-sm font-semibold tracking-tight">{clientConfig.appName}</p>
-            <p className="text-xs text-slate-400">Operations Console</p>
+            <p className="font-display text-sm font-semibold tracking-tight text-ivory">
+              {clientConfig.appName}
+            </p>
+            <p className="font-mono text-[10px] uppercase tracking-widest text-ivory/65">
+              Operations Console
+            </p>
           </div>
         </div>
         <NavList />
-        <div className="border-t border-slate-800 p-3">
+        <div className="border-t border-ivory/15 p-3">
           {user && (
-            <div className="mb-2 flex items-center gap-2.5 rounded-md bg-slate-800/70 px-3 py-2">
-              <UserCircle2 className="h-5 w-5 shrink-0 text-blue-300" aria-hidden="true" />
+            <div className="mb-2 flex items-center gap-2.5 rounded-sm border border-ivory/15 bg-forest-elevated px-3 py-2">
+              <UserCircle2 className="h-5 w-5 shrink-0 text-coral" aria-hidden="true" />
               <div className="min-w-0">
-                <p className="truncate text-xs font-semibold text-white">{user.name}</p>
-                <p className="text-[11px] uppercase tracking-wide text-slate-300">{user.role}</p>
+                <p className="truncate text-xs font-semibold text-ivory">{user.name}</p>
+                <p className="font-mono text-[10px] uppercase tracking-wider text-ivory/70">
+                  {user.role}
+                </p>
               </div>
             </div>
           )}
           <button
             type="button"
             onClick={handleLogout}
-            className="flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm font-medium text-slate-300 transition-colors hover:bg-slate-800 hover:text-white"
+            className="flex w-full items-center gap-3 rounded-sm px-3 py-2 text-sm font-medium text-ivory/80 transition-colors hover:bg-forest-hover hover:text-ivory"
           >
-            <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <LogOut className="h-4 w-4 shrink-0 text-ivory/80" aria-hidden="true" />
             <span>Sign Out</span>
           </button>
         </div>
@@ -156,23 +149,30 @@ export function AppLayout() {
 
       {/* Mobile navigation drawer */}
       {mobileNavOpen && (
-        <div className="fixed inset-0 z-40 flex lg:hidden" role="dialog" aria-modal="true" aria-label="Navigation menu">
+        <div
+          className="fixed inset-0 z-40 flex lg:hidden"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Navigation menu"
+        >
           <div
-            className="fixed inset-0 bg-slate-950/60"
+            className="fixed inset-0 bg-forest/70"
             onClick={() => setMobileNavOpen(false)}
             aria-hidden="true"
           />
-          <aside className="relative z-50 flex w-64 flex-col bg-slate-900 text-white">
-            <div className="flex h-16 items-center justify-between border-b border-slate-800 px-5">
+          <aside className="relative z-50 flex w-64 flex-col bg-forest text-ivory">
+            <div className="flex h-16 items-center justify-between border-b border-ivory/15 px-5">
               <div className="flex items-center gap-2">
-                <Network className="h-5 w-5 text-blue-400" aria-hidden="true" />
-                <span className="text-sm font-semibold">{clientConfig.appName}</span>
+                <Network className="h-5 w-5 text-coral" aria-hidden="true" />
+                <span className="font-display text-sm font-semibold text-ivory">
+                  {clientConfig.appName}
+                </span>
               </div>
               <button
                 type="button"
                 onClick={() => setMobileNavOpen(false)}
                 aria-label="Close navigation menu"
-                className="rounded-md p-1.5 text-slate-300 hover:bg-slate-800 hover:text-white"
+                className="rounded-sm p-1.5 text-ivory/80 hover:bg-forest-hover hover:text-ivory"
               >
                 <X className="h-5 w-5" aria-hidden="true" />
               </button>
@@ -183,37 +183,23 @@ export function AppLayout() {
       )}
 
       {/* Main content area */}
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-16 items-center justify-between border-b border-border bg-surface px-4 sm:px-6">
+      <div className="flex min-w-0 flex-1 flex-col bg-ivory">
+        <header className="flex h-16 items-center justify-between border-b border-ivory-border bg-ivory-surface px-4 sm:px-6">
           <div className="flex items-center gap-3">
             <button
               type="button"
               onClick={() => setMobileNavOpen(true)}
               aria-label="Open navigation menu"
               aria-expanded={mobileNavOpen}
-              className="rounded-md border border-border p-2 text-navy hover:bg-slate-50 lg:hidden"
+              className="rounded-sm border border-forest/30 bg-ivory p-2 text-forest hover:bg-ivory-muted lg:hidden"
             >
               <Menu className="h-5 w-5" aria-hidden="true" />
             </button>
-            <span className="text-sm font-medium text-slate-600">
+            <span className="text-sm font-medium text-forest-muted">
               B2B Agent Network &amp; Semantic Relevance Routing
             </span>
           </div>
           <div className="flex items-center gap-2 sm:gap-3">
-            <button
-              type="button"
-              onClick={toggleTheme}
-              aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
-              title={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
-              className="inline-flex items-center gap-1.5 rounded-md border border-border bg-canvas px-2.5 py-1.5 text-xs font-medium text-navy hover:bg-slate-100 dark:hover:bg-slate-800"
-            >
-              {theme === 'dark' ? (
-                <Sun className="h-4 w-4 text-amber-400" aria-hidden="true" />
-              ) : (
-                <Moon className="h-4 w-4 text-slate-700" aria-hidden="true" />
-              )}
-              <span className="hidden sm:inline">{theme === 'dark' ? 'Light' : 'Dark'}</span>
-            </button>
             <Link
               to="/notifications"
               aria-label={
@@ -221,13 +207,13 @@ export function AppLayout() {
                   ? `Notification center (${unreadCount} unread)`
                   : 'Notification center'
               }
-              className="relative inline-flex items-center gap-1.5 rounded-md border border-border bg-canvas px-2.5 py-1.5 text-xs font-medium text-navy hover:bg-slate-100"
+              className="relative inline-flex items-center gap-1.5 rounded-sm border border-forest/25 bg-ivory px-2.5 py-1.5 text-xs font-medium text-forest hover:bg-ivory-muted"
             >
-              <Bell className="h-4 w-4 text-slate-700" aria-hidden="true" />
+              <Bell className="h-4 w-4 text-forest" aria-hidden="true" />
               {unreadCount > 0 && (
                 <span
                   data-testid="unread-badge"
-                  className="inline-flex min-w-[1.25rem] items-center justify-center rounded-full bg-primary px-1.5 py-0.5 text-[11px] font-semibold text-white"
+                  className="inline-flex min-w-[1.25rem] items-center justify-center rounded-sm bg-coral px-1.5 py-0.5 font-mono text-[11px] font-semibold text-forest"
                 >
                   {unreadCount}
                 </span>

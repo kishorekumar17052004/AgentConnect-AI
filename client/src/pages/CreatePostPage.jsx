@@ -84,7 +84,7 @@ export function CreatePostPage() {
       <div>
         <Link
           to="/posts"
-          className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline"
+          className="inline-flex items-center gap-1.5 text-sm font-semibold text-forest underline decoration-coral decoration-2 underline-offset-4 hover:text-coral"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           <span>Back to Post Feed</span>
@@ -92,11 +92,12 @@ export function CreatePostPage() {
       </div>
 
       <PageHeader
+        sectionCode="03 / POST COMPOSITION"
         title="Create Business Post"
         subtitle="Publish a structured business update for semantic embedding and AI relevance routing."
       />
 
-      <section className="max-w-2xl rounded-lg border border-border bg-surface p-6">
+      <section className="max-w-2xl rounded-sm border border-ivory-border bg-ivory-surface p-6">
         {loadingAgents ? (
           <StateBanner variant="loading" title="Loading active agents" />
         ) : ownedAgents.length === 0 ? (
@@ -170,14 +171,14 @@ export function CreatePostPage() {
             <div className="flex justify-end gap-2 pt-2">
               <Link
                 to="/posts"
-                className="rounded-md border border-border bg-surface px-4 py-2 text-sm font-medium text-navy hover:bg-slate-50"
+                className="rounded-sm border border-forest/30 bg-ivory px-4 py-2 text-sm font-medium text-forest hover:bg-ivory-muted"
               >
                 Cancel
               </Link>
               <button
                 type="submit"
                 disabled={submitting}
-                className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-60"
+                className="rounded-sm bg-coral px-4 py-2 text-sm font-semibold text-forest hover:bg-coral/90 disabled:opacity-60"
               >
                 {submitting ? 'Publishing...' : 'Publish Post'}
               </button>

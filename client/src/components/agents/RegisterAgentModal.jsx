@@ -92,21 +92,21 @@ export function RegisterAgentModal({ isOpen, onClose, onSubmit }) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-navy/60 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-forest/75 p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="register-agent-title"
     >
-      <div className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-lg border border-border bg-surface p-6 shadow-xl">
-        <div className="flex items-center justify-between border-b border-border pb-3">
-          <h2 id="register-agent-title" className="text-base font-semibold text-navy">
+      <div className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-sm border border-forest/30 bg-ivory-surface p-6 shadow-xl">
+        <div className="flex items-center justify-between border-b border-ivory-border pb-3">
+          <h2 id="register-agent-title" className="font-display text-base font-semibold text-forest">
             Register Company AI Agent
           </h2>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close register agent modal"
-            className="rounded-md p-1 text-slate-500 hover:bg-slate-100 hover:text-navy"
+            className="rounded-sm p-1 text-forest-muted hover:bg-ivory-muted hover:text-forest"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -186,7 +186,7 @@ export function RegisterAgentModal({ isOpen, onClose, onSubmit }) {
 
           <div>
             <label htmlFor="reg-webhook" className="block text-sm font-medium text-navy">
-              Webhook URL <span className="text-xs text-slate-500">(optional)</span>
+              Webhook URL <span className="text-xs text-forest-muted">(optional)</span>
             </label>
             <input
               id="reg-webhook"
@@ -236,7 +236,7 @@ export function RegisterAgentModal({ isOpen, onClose, onSubmit }) {
 
           <div>
             <label htmlFor="reg-topics" className="block text-sm font-medium text-navy">
-              Topics <span className="text-xs text-slate-500">(comma-separated)</span>
+              Topics <span className="text-xs text-forest-muted">(comma-separated)</span>
             </label>
             <input
               id="reg-topics"
@@ -249,18 +249,18 @@ export function RegisterAgentModal({ isOpen, onClose, onSubmit }) {
             />
           </div>
 
-          <div className="flex justify-end gap-2 border-t border-border pt-4">
+          <div className="flex justify-end gap-2 border-t border-ivory-border pt-4">
             <button
               type="button"
               onClick={onClose}
-              className="rounded-md border border-border bg-surface px-4 py-2 text-sm font-medium text-navy hover:bg-slate-50"
+              className="rounded-sm border border-forest/30 bg-ivory px-4 py-2 text-sm font-medium text-forest hover:bg-ivory-muted"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={submitting}
-              className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-60"
+              className="rounded-sm bg-coral px-4 py-2 text-sm font-semibold text-forest hover:bg-coral/90 disabled:opacity-60"
             >
               {submitting ? 'Registering...' : 'Register Agent'}
             </button>

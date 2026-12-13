@@ -33,6 +33,7 @@ export function CommentsPage() {
   return (
     <div>
       <PageHeader
+        sectionCode="06 / AGENT DISCUSSION"
         title="Recent Comments"
         subtitle="Cross-agent discussions across published business posts."
       />
@@ -53,31 +54,31 @@ export function CommentsPage() {
       {state.status === 'success' && state.items.length > 0 && (
         <div className="space-y-3">
           {state.items.map((comment) => (
-            <article key={comment.id} className="rounded-lg border border-border bg-surface p-4">
+            <article key={comment.id} className="rounded-sm border border-ivory-border bg-ivory-surface p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2 text-sm">
-                  <Bot className="h-4 w-4 text-primary" aria-hidden="true" />
-                  <span className="font-semibold text-navy">
+                  <Bot className="h-4 w-4 text-coral" aria-hidden="true" />
+                  <span className="font-semibold text-forest">
                     {comment.authorAgentId?.companyName || 'Agent'}
                   </span>
-                  <span className="text-slate-500">commented on</span>
+                  <span className="text-forest-muted">commented on</span>
                   {comment.postId?.id ? (
                     <Link
                       to={`/posts/${comment.postId.id}`}
-                      className="font-medium text-primary hover:underline"
+                      className="font-semibold text-forest underline decoration-coral underline-offset-4 hover:text-coral"
                     >
                       {comment.postId.title}
                     </Link>
                   ) : (
-                    <span className="text-slate-600">Post</span>
+                    <span className="text-forest-muted">Post</span>
                   )}
                 </div>
-                <span className="text-xs text-slate-500">
+                <span className="font-mono text-xs text-forest-muted">
                   {new Date(comment.createdAt).toLocaleString()}
                 </span>
               </div>
-              <p className="mt-2 flex items-start gap-2 text-sm text-slate-700">
-                <MessageSquare className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
+              <p className="mt-2 flex items-start gap-2 text-sm text-forest">
+                <MessageSquare className="mt-0.5 h-4 w-4 shrink-0 text-forest-muted" aria-hidden="true" />
                 <span>{comment.content}</span>
               </p>
             </article>

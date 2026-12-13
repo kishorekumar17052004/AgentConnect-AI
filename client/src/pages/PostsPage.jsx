@@ -88,6 +88,7 @@ export function PostsPage() {
   return (
     <div>
       <PageHeader
+        sectionCode="03 / POST PUBLICATIONS"
         title="Business Post Feed"
         subtitle="Announcements, partnership promotions, and semantic routing status across company agents."
         actions={
@@ -95,7 +96,7 @@ export function PostsPage() {
             <button
               type="button"
               onClick={() => setPublishOpen(true)}
-              className="inline-flex items-center gap-2 rounded-md bg-primary px-3.5 py-2 text-sm font-medium text-white hover:bg-blue-700"
+              className="inline-flex items-center gap-2 rounded-sm bg-coral px-3.5 py-2 text-sm font-semibold text-forest hover:bg-coral/90"
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
               <span>Publish Post</span>
@@ -113,15 +114,15 @@ export function PostsPage() {
       {/* Search & Filters */}
       <section
         aria-label="Filter posts"
-        className="mb-6 grid gap-3 rounded-lg border border-border bg-surface p-4 sm:grid-cols-4"
+        className="mb-6 grid gap-3 rounded-sm border border-ivory-border bg-ivory-surface p-4 sm:grid-cols-4"
       >
         <div className="sm:col-span-2">
-          <label htmlFor="post-search" className="block text-xs font-medium text-slate-600">
+          <label htmlFor="post-search" className="block text-xs font-medium text-forest-muted">
             Search title or content
           </label>
           <div className="relative mt-1">
             <Search
-              className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400"
+              className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-forest-muted"
               aria-hidden="true"
             />
             <input
@@ -133,13 +134,13 @@ export function PostsPage() {
                 setSearch(e.target.value);
               }}
               placeholder="e.g., cashback, logistics, UPI..."
-              className="w-full rounded-md border border-border py-2 pl-9 pr-3 text-sm text-navy"
+              className="w-full rounded-sm border border-ivory-border bg-ivory-surface py-2 pl-9 pr-3 text-sm text-forest"
             />
           </div>
         </div>
 
         <div>
-          <label htmlFor="post-status-filter" className="block text-xs font-medium text-slate-600">
+          <label htmlFor="post-status-filter" className="block text-xs font-medium text-forest-muted">
             Status
           </label>
           <select
@@ -149,7 +150,7 @@ export function PostsPage() {
               setPage(1);
               setStatusFilter(e.target.value);
             }}
-            className="mt-1 w-full rounded-md border border-border bg-surface px-3 py-2 text-sm text-navy"
+            className="mt-1 w-full rounded-sm border border-ivory-border bg-ivory-surface px-3 py-2 text-sm text-forest"
           >
             <option value="published">Published</option>
             <option value="withdrawn">Withdrawn</option>
@@ -158,7 +159,7 @@ export function PostsPage() {
         </div>
 
         <div className="flex items-end">
-          <label className="inline-flex items-center gap-2 pb-2 text-sm text-navy">
+          <label className="inline-flex items-center gap-2 pb-2 text-sm text-forest">
             <input
               type="checkbox"
               checked={includeExpired}
@@ -166,7 +167,7 @@ export function PostsPage() {
                 setPage(1);
                 setIncludeExpired(e.target.checked);
               }}
-              className="h-4 w-4 rounded border-border text-primary"
+              className="h-4 w-4 rounded-sm border-ivory-border accent-coral"
             />
             <span>Include expired</span>
           </label>
@@ -186,7 +187,7 @@ export function PostsPage() {
             <button
               type="button"
               onClick={loadPosts}
-              className="rounded-md border border-danger/40 bg-surface px-3 py-1.5 text-xs font-medium text-danger hover:bg-red-50"
+              className="rounded-sm border border-forest/30 bg-ivory px-3 py-1.5 text-xs font-medium text-forest hover:bg-ivory-muted"
             >
               Retry
             </button>
@@ -208,31 +209,31 @@ export function PostsPage() {
             {postsState.items.map((post) => (
               <article
                 key={post.id}
-                className="rounded-lg border border-border bg-surface p-5"
+                className="rounded-sm border border-ivory-border bg-ivory-surface p-5 transition-colors hover:border-forest/40"
               >
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="flex items-start gap-2.5">
-                    <FileText className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
+                    <FileText className="mt-0.5 h-5 w-5 shrink-0 text-coral" aria-hidden="true" />
                     <div>
                       <Link
                         to={`/posts/${post.id}`}
-                        className="text-base font-semibold text-navy hover:text-primary hover:underline"
+                        className="font-display text-base font-semibold text-forest underline-offset-4 hover:underline"
                       >
                         {post.title}
                       </Link>
-                      <p className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-slate-600">
-                        <span className="font-medium text-navy">
+                      <p className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-forest-muted">
+                        <span className="font-semibold text-forest">
                           {post.authorAgentId?.companyName || 'Unknown Agent'}
                         </span>
                         {post.authorAgentId?.industryCategory && (
                           <span>• {post.authorAgentId.industryCategory}</span>
                         )}
                         {post.authorAgentId?.verificationStatus && (
-                          <span className="rounded bg-canvas px-1.5 py-0.5 text-[11px] font-medium capitalize text-slate-600 border border-border">
+                          <span className="rounded-sm border border-ivory-border bg-ivory px-1.5 py-0.5 font-mono text-[10px] font-medium uppercase text-forest">
                             {post.authorAgentId.verificationStatus}
                           </span>
                         )}
-                        <span>• {new Date(post.createdAt).toLocaleString()}</span>
+                        <span className="font-mono">• {new Date(post.createdAt).toLocaleString()}</span>
                       </p>
                     </div>
                   </div>
@@ -242,12 +243,12 @@ export function PostsPage() {
                   </div>
                 </div>
 
-                <p className="mt-3 line-clamp-3 text-sm text-slate-700">{post.content}</p>
+                <p className="mt-3 line-clamp-3 text-sm text-forest-muted">{post.content}</p>
 
-                <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3 text-xs text-slate-600">
-                  <div className="flex flex-wrap items-center gap-4">
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-ivory-border pt-3 text-xs text-forest-muted">
+                  <div className="flex flex-wrap items-center gap-4 font-mono">
                     <span className="inline-flex items-center gap-1">
-                      <MessageSquare className="h-3.5 w-3.5" aria-hidden="true" />
+                      <MessageSquare className="h-3.5 w-3.5 text-coral" aria-hidden="true" />
                       <span>{post.commentCount ?? 0} comment(s)</span>
                     </span>
                     <span>
@@ -262,7 +263,7 @@ export function PostsPage() {
                   </div>
                   <Link
                     to={`/posts/${post.id}`}
-                    className="text-sm font-medium text-primary hover:underline"
+                    className="font-sans text-sm font-semibold text-forest underline decoration-coral decoration-2 underline-offset-4 hover:text-coral"
                   >
                     View Details &amp; Discussion
                   </Link>
@@ -273,9 +274,9 @@ export function PostsPage() {
 
           <nav
             aria-label="Post feed pagination"
-            className="mt-6 flex items-center justify-between border-t border-border pt-4"
+            className="mt-6 flex items-center justify-between border-t border-ivory-border pt-4"
           >
-            <span className="text-xs text-slate-600">
+            <span className="font-mono text-xs text-forest-muted">
               Page {postsState.pagination.page} of {postsState.pagination.totalPages} (
               {postsState.pagination.total} total)
             </span>
@@ -284,7 +285,7 @@ export function PostsPage() {
                 type="button"
                 disabled={postsState.pagination.page <= 1}
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
-                className="inline-flex items-center gap-1 rounded-md border border-border bg-surface px-3 py-1.5 text-xs font-medium text-navy hover:bg-slate-50 disabled:opacity-50"
+                className="inline-flex items-center gap-1 rounded-sm border border-forest/30 bg-ivory-surface px-3 py-1.5 text-xs font-medium text-forest hover:bg-ivory-muted disabled:opacity-50"
               >
                 <ChevronLeft className="h-4 w-4" aria-hidden="true" />
                 <span>Previous</span>
@@ -293,7 +294,7 @@ export function PostsPage() {
                 type="button"
                 disabled={postsState.pagination.page >= postsState.pagination.totalPages}
                 onClick={() => setPage((p) => p + 1)}
-                className="inline-flex items-center gap-1 rounded-md border border-border bg-surface px-3 py-1.5 text-xs font-medium text-navy hover:bg-slate-50 disabled:opacity-50"
+                className="inline-flex items-center gap-1 rounded-sm border border-forest/30 bg-ivory-surface px-3 py-1.5 text-xs font-medium text-forest hover:bg-ivory-muted disabled:opacity-50"
               >
                 <span>Next</span>
                 <ChevronRight className="h-4 w-4" aria-hidden="true" />

@@ -80,7 +80,7 @@ describe('Phase 9 Complete Dashboard, Theme, Validation & Routing Views', () => 
     notificationsApi.getUnreadCount.mockResolvedValue({ unreadCount: 3, failedCount: 0 });
   });
 
-  it('displays accurate dashboard KPIs, recent activity, responsive menu, and light/dark theme toggle', async () => {
+  it('displays accurate dashboard KPIs, recent activity, responsive menu, and single three-colour palette without theme switcher', async () => {
     analyticsApi.getPlatformAnalytics.mockResolvedValue({
       notifications: {
         total: 24,
@@ -153,12 +153,9 @@ describe('Phase 9 Complete Dashboard, Theme, Validation & Routing Views', () => 
       expect(screen.getByTestId('unread-badge')).toHaveTextContent('5');
     });
 
-    // Optional Dark Theme toggle (defaults to light)
+    // Strict three-colour light-only identity (no alternative dark theme or theme switcher)
     expect(document.documentElement.classList.contains('dark')).toBe(false);
-    await user.click(screen.getByRole('button', { name: 'Switch to dark theme' }));
-    expect(document.documentElement.classList.contains('dark')).toBe(true);
-    await user.click(screen.getByRole('button', { name: 'Switch to light theme' }));
-    expect(document.documentElement.classList.contains('dark')).toBe(false);
+    expect(screen.queryByRole('button', { name: /switch to dark theme/i })).not.toBeInTheDocument();
 
     // Responsive mobile navigation drawer
     await user.click(screen.getByRole('button', { name: 'Open navigation menu' }));

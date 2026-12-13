@@ -3,101 +3,64 @@
 @tailwind utilities;
 
 :root {
-  /* Primitive Neural Editorial Palette */
-  --ne-ivory: #e9e2d0;
-  --ne-ivory-bright: #f4efe3;
-  --ne-ivory-recessed: #ddd4be;
-  --ne-ivory-border: #c8bfa8;
+  /* Core Brand Tokens (Exact Hex Palette) */
+  --color-ivory: #e9e2d0;
+  --color-forest: #20251f;
+  --color-coral: #f06b45;
 
-  --ne-ink: #20251f;
-  --ne-ink-deep: #151914;
-  --ne-ink-muted: #485046;
+  /* Strict Tonal Variations derived exclusively from #E9E2D0, #20251F, and #F06B45 */
+  --color-ivory-surface: color-mix(in srgb, var(--color-ivory) 65%, #ffffff 35%);
+  --color-ivory-muted: color-mix(in srgb, var(--color-ivory) 88%, var(--color-forest) 12%);
+  --color-ivory-border: color-mix(in srgb, var(--color-ivory) 78%, var(--color-forest) 22%);
 
-  --ne-coral: #f06b45;
-  --ne-coral-ink: #b33c1b;
-  --ne-coral-tint: #f7ddd1;
+  --color-forest-elevated: color-mix(in srgb, var(--color-forest) 90%, var(--color-ivory) 10%);
+  --color-forest-hover: color-mix(in srgb, var(--color-forest) 84%, var(--color-ivory) 16%);
+  --color-forest-muted: color-mix(in srgb, var(--color-forest) 76%, var(--color-ivory) 24%);
 
-  /* Semantic Design Tokens (Light / Warm Ivory Canvas) */
-  --color-canvas: var(--ne-ivory);
-  --color-surface: var(--ne-ivory-bright);
-  --color-surface-muted: var(--ne-ivory-recessed);
-  --color-navy: var(--ne-ink);
-  --color-border: var(--ne-ivory-border);
-  --color-border-strong: var(--ne-ink);
+  --color-coral-tint: color-mix(in srgb, var(--color-coral) 20%, var(--color-ivory) 80%);
 
-  --color-primary: var(--ne-ink);
-  --color-success: #244a34;
-  --color-warning: #8f4719;
-  --color-danger: #a63418;
+  /* Semantic tokens using ONLY the three-colour palette (no 4th accent) */
+  --color-danger: var(--color-forest);
 
   color-scheme: light;
-}
-
-html.dark {
-  /* Inverted Forest Ink Studio Palette */
-  --color-canvas: #161a15;
-  --color-surface: #20251f;
-  --color-surface-muted: #293027;
-  --color-navy: #e9e2d0;
-  --color-border: #384036;
-  --color-border-strong: #c8bfa8;
-
-  --color-primary: #f06b45;
-  --color-success: #89b796;
-  --color-warning: #f09c6e;
-  --color-danger: #f06b45;
-
-  color-scheme: dark;
 }
 
 @layer base {
   body {
     font-family: Inter, ui-sans-serif, system-ui, -apple-system, sans-serif;
-    background-color: var(--color-canvas);
-    color: var(--color-navy);
+    background-color: var(--color-ivory);
+    color: var(--color-forest);
     font-size: 14px;
     line-height: 1.55;
   }
 
   h1,
   h2,
-  h3,
-  .font-editorial {
+  h3 {
     font-family: 'Space Grotesk', Inter, ui-sans-serif, system-ui, sans-serif;
   }
 
   input,
   textarea,
   select {
-    background-color: var(--color-surface);
-    color: var(--color-navy);
-    border-color: var(--color-border);
+    background-color: var(--color-ivory-surface);
+    color: var(--color-forest);
+    border-color: var(--color-ivory-border);
+  }
+
+  input::placeholder,
+  textarea::placeholder {
+    color: var(--color-forest-muted);
+    opacity: 0.75;
   }
 
   :focus-visible {
-    outline: 2px solid var(--ne-coral);
+    outline: 2px solid var(--color-coral);
     outline-offset: 2px;
   }
 }
 
-/* Swiss architectural rule utilities */
-.ne-rule {
-  border-color: var(--color-border);
-}
-
-.ne-rule-strong {
-  border-color: var(--color-border-strong);
-}
-
-.ne-label {
-  font-family: 'IBM Plex Mono', ui-monospace, monospace;
-  font-size: 11px;
-  font-weight: 500;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-}
-
-/* Purposeful subtle neural pulse animation */
+/* Purposeful subtle neural pulse animation for AI routing graphs */
 @keyframes neEdgeFlow {
   to {
     stroke-dashoffset: -24;
@@ -113,15 +76,4 @@ html.dark {
   .ne-edge-active {
     animation: none;
   }
-}
-
-/* Harmonize neutral hover utilities with Ivory/Ink palette */
-html:not(.dark) .hover\:bg-slate-50:hover,
-html:not(.dark) .hover\:bg-slate-100:hover {
-  background-color: #ddd4be;
-}
-
-html.dark .hover\:bg-slate-50:hover,
-html.dark .hover\:bg-slate-100:hover {
-  background-color: #293027;
 }

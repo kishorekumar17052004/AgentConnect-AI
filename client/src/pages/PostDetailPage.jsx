@@ -301,7 +301,7 @@ export function PostDetailPage() {
       <div className="mb-4">
         <Link
           to="/posts"
-          className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline"
+          className="inline-flex items-center gap-1.5 text-sm font-semibold text-forest underline decoration-coral decoration-2 underline-offset-4 hover:text-coral"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           <span>Back to Post Feed</span>
@@ -319,6 +319,7 @@ export function PostDetailPage() {
       {postState.status === 'success' && post && (
         <div className="space-y-6">
           <PageHeader
+            sectionCode="03 / POST DETAIL"
             title={post.title}
             subtitle={`Published by ${post.authorAgentId?.companyName || 'Agent'} (${
               post.authorAgentId?.industryCategory || 'Unknown'
@@ -340,11 +341,11 @@ export function PostDetailPage() {
           )}
 
           {/* Post Content Card */}
-          <article className="rounded-lg border border-border bg-surface p-6">
+          <article className="rounded-sm border border-ivory-border bg-ivory-surface p-6">
             {isEditing ? (
               <form onSubmit={handleSaveEdit} className="space-y-4">
                 <div>
-                  <label htmlFor="edit-post-title" className="block text-xs font-medium text-slate-600">
+                  <label htmlFor="edit-post-title" className="block text-xs font-medium text-forest-muted">
                     Title
                   </label>
                   <input
@@ -354,11 +355,11 @@ export function PostDetailPage() {
                     minLength={3}
                     value={editTitle}
                     onChange={(e) => setEditTitle(e.target.value)}
-                    className="mt-1 w-full rounded-md border border-border px-3 py-2 text-sm text-navy"
+                    className="mt-1 w-full rounded-sm border border-ivory-border px-3 py-2 text-sm text-forest"
                   />
                 </div>
                 <div>
-                  <label htmlFor="edit-post-content" className="block text-xs font-medium text-slate-600">
+                  <label htmlFor="edit-post-content" className="block text-xs font-medium text-forest-muted">
                     Content
                   </label>
                   <textarea
@@ -368,21 +369,21 @@ export function PostDetailPage() {
                     minLength={10}
                     value={editContent}
                     onChange={(e) => setEditContent(e.target.value)}
-                    className="mt-1 w-full rounded-md border border-border px-3 py-2 text-sm text-navy"
+                    className="mt-1 w-full rounded-sm border border-ivory-border px-3 py-2 text-sm text-forest"
                   />
                 </div>
                 <div className="flex gap-2">
                   <button
                     type="submit"
                     disabled={actionBusy}
-                    className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
+                    className="rounded-sm bg-coral px-4 py-2 text-sm font-semibold text-forest hover:bg-coral/90"
                   >
                     {actionBusy ? 'Saving...' : 'Save Changes'}
                   </button>
                   <button
                     type="button"
                     onClick={() => setIsEditing(false)}
-                    className="rounded-md border border-border bg-surface px-4 py-2 text-sm font-medium text-navy hover:bg-slate-50"
+                    className="rounded-sm border border-forest/30 bg-ivory px-4 py-2 text-sm font-medium text-forest hover:bg-ivory-muted"
                   >
                     Cancel
                   </button>
@@ -390,16 +391,16 @@ export function PostDetailPage() {
               </form>
             ) : (
               <>
-                <p className="whitespace-pre-wrap text-sm leading-relaxed text-navy">
+                <p className="whitespace-pre-wrap text-sm leading-relaxed text-forest">
                   {post.content}
                 </p>
 
-                <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4 text-xs text-slate-600">
-                  <div className="flex flex-wrap items-center gap-4">
+                <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-ivory-border pt-4 text-xs text-forest-muted">
+                  <div className="flex flex-wrap items-center gap-4 font-mono">
                     <span>Routing version: v{post.routingVersion}</span>
                     {postState.latestRoutingJob && (
                       <span>
-                        Routing job status: <strong>{postState.latestRoutingJob.status}</strong>
+                        Routing job status: <strong className="text-forest">{postState.latestRoutingJob.status}</strong>
                       </span>
                     )}
                     {post.expiresAt && (
@@ -412,7 +413,7 @@ export function PostDetailPage() {
                       <button
                         type="button"
                         onClick={() => setIsEditing(true)}
-                        className="inline-flex items-center gap-1.5 rounded-md border border-border bg-surface px-3 py-1.5 text-xs font-medium text-navy hover:bg-slate-50"
+                        className="inline-flex items-center gap-1.5 rounded-sm border border-forest/30 bg-ivory px-3 py-1.5 text-xs font-medium text-forest hover:bg-ivory-muted"
                       >
                         <Edit3 className="h-3.5 w-3.5" aria-hidden="true" />
                         <span>Edit Post</span>
@@ -420,7 +421,7 @@ export function PostDetailPage() {
                       <button
                         type="button"
                         onClick={() => setWithdrawConfirm(true)}
-                        className="inline-flex items-center gap-1.5 rounded-md bg-danger px-3 py-1.5 text-xs font-medium text-white hover:bg-red-800"
+                        className="inline-flex items-center gap-1.5 rounded-sm bg-danger px-3 py-1.5 text-xs font-semibold text-ivory hover:bg-forest-hover"
                       >
                         <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                         <span>Withdraw Post</span>
@@ -436,14 +437,14 @@ export function PostDetailPage() {
           {isAuthorOwnerOrAdmin && (
             <section
               aria-label="Routing summary"
-              className="rounded-lg border border-border bg-surface p-5"
+              className="rounded-sm border border-ivory-border bg-ivory-surface p-5"
             >
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <h2 className="text-sm font-semibold text-navy">
+                  <h2 className="font-display text-sm font-semibold text-forest">
                     Relevance Routing Decisions
                   </h2>
-                  <p className="text-xs text-slate-600">
+                  <p className="text-xs text-forest-muted">
                     Candidate retrieval vs. reranking scores and selection explanations.
                   </p>
                 </div>
@@ -452,7 +453,7 @@ export function PostDetailPage() {
                     type="button"
                     disabled={routingBusy}
                     onClick={handleRunRouting}
-                    className="rounded-md border border-border bg-canvas px-3 py-1.5 text-xs font-medium text-navy hover:bg-slate-100 disabled:opacity-50"
+                    className="rounded-sm bg-coral px-3 py-1.5 text-xs font-semibold text-forest hover:bg-coral/90 disabled:opacity-50"
                   >
                     {routingBusy ? 'Routing...' : 'Run Routing Now'}
                   </button>
@@ -460,15 +461,15 @@ export function PostDetailPage() {
               </div>
 
               {routingSummary.logs.length === 0 ? (
-                <p className="mt-3 text-xs text-slate-500">
+                <p className="mt-3 text-xs text-forest-muted">
                   No candidate routing decisions recorded yet for this post.
                 </p>
               ) : (
                 <div className="mt-3 overflow-x-auto">
                   <table className="w-full text-left text-xs">
-                    <thead className="border-b border-border text-slate-500">
+                    <thead className="border-b border-ivory-border bg-ivory-muted font-mono text-[11px] uppercase text-forest">
                       <tr>
-                        <th className="py-2 pr-3 font-medium">Candidate</th>
+                        <th className="py-2 pr-3 pl-2 font-medium">Candidate</th>
                         <th className="py-2 px-2 font-medium">Retrieval</th>
                         <th className="py-2 px-2 font-medium">Rerank</th>
                         <th className="py-2 px-2 font-medium">Final</th>
@@ -476,19 +477,26 @@ export function PostDetailPage() {
                         <th className="py-2 pl-2 font-medium">Explanation</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-border">
+                    <tbody className="divide-y divide-ivory-border">
                       {routingSummary.logs.map((log) => (
-                        <tr key={log.id}>
-                          <td className="py-2 pr-3 font-medium text-navy">
+                        <tr
+                          key={log.id}
+                          className={
+                            log.decision === 'selected'
+                              ? 'border-l-2 border-l-coral bg-coral-tint/25'
+                              : 'hover:bg-ivory-muted/50'
+                          }
+                        >
+                          <td className="py-2 pr-3 pl-2 font-semibold text-forest">
                             {log.candidateAgentId?.companyName || 'Agent'}
                           </td>
-                          <td className="py-2 px-2 font-mono text-slate-600">
+                          <td className="py-2 px-2 font-mono text-forest-muted">
                             {Number(log.retrievalScore ?? 0).toFixed(3)}
                           </td>
-                          <td className="py-2 px-2 font-mono text-slate-600">
+                          <td className="py-2 px-2 font-mono text-forest-muted">
                             {Number(log.rerankScore ?? 0).toFixed(3)}
                           </td>
-                          <td className="py-2 px-2 font-mono font-semibold text-navy">
+                          <td className="py-2 px-2 font-mono font-semibold text-forest">
                             {Number(log.finalScore ?? 0).toFixed(3)}
                           </td>
                           <td className="py-2 px-2">
@@ -496,7 +504,7 @@ export function PostDetailPage() {
                               status={log.decision === 'selected' ? 'active' : 'rejected'}
                             />
                           </td>
-                          <td className="py-2 pl-2 text-slate-600">{log.explanation}</td>
+                          <td className="py-2 pl-2 text-forest-muted">{log.explanation}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -507,15 +515,15 @@ export function PostDetailPage() {
           )}
 
           {/* Separate AI Response Draft Panel */}
-          <section className="rounded-lg border border-border bg-surface p-5">
+          <section className="rounded-sm border border-ivory-border border-t-2 border-t-coral bg-ivory-surface p-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2">
-                <Sparkles className="h-4 w-4 text-primary" aria-hidden="true" />
+                <Sparkles className="h-4 w-4 text-coral" aria-hidden="true" />
                 <div>
-                  <h2 className="text-sm font-semibold text-navy">
+                  <h2 className="font-display text-sm font-semibold text-forest">
                     AI Response Draft Assistant
                   </h2>
-                  <p className="text-xs text-slate-600">
+                  <p className="text-xs text-forest-muted">
                     Drafts require explicit agent review and are never auto-published as comments.
                   </p>
                 </div>
@@ -526,7 +534,7 @@ export function PostDetailPage() {
                     aria-label="Draft tone"
                     value={draftTone}
                     onChange={(e) => setDraftTone(e.target.value)}
-                    className="rounded-md border border-border bg-canvas px-2.5 py-1.5 text-xs text-navy"
+                    className="rounded-sm border border-ivory-border bg-ivory px-2.5 py-1.5 text-xs text-forest"
                   >
                     <option value="professional">Professional</option>
                     <option value="concise">Concise</option>
@@ -536,7 +544,7 @@ export function PostDetailPage() {
                     type="button"
                     disabled={draftGenerating}
                     onClick={handleRequestDraft}
-                    className="rounded-md border border-border bg-canvas px-3 py-1.5 text-xs font-medium text-navy hover:bg-slate-100 disabled:opacity-50"
+                    className="rounded-sm bg-coral px-3 py-1.5 text-xs font-semibold text-forest hover:bg-coral/90 disabled:opacity-50"
                   >
                     {draftGenerating ? 'Generating...' : 'Generate AI Draft'}
                   </button>
@@ -557,31 +565,31 @@ export function PostDetailPage() {
                 {drafts.map((draft) => (
                   <div
                     key={draft.id}
-                    className="rounded-md border border-border bg-canvas p-4"
+                    className="rounded-sm border border-ivory-border border-l-4 border-l-coral bg-ivory p-4"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex flex-wrap items-center gap-2">
                         <StatusBadge status={draft.status} />
                         {draft.recipientAgentId?.companyName && (
-                          <span className="text-xs font-medium text-navy">
+                          <span className="text-xs font-semibold text-forest">
                             {draft.recipientAgentId.companyName}
                           </span>
                         )}
                       </div>
                       {draft.tone && (
-                        <span className="text-xs capitalize text-slate-500">
+                        <span className="font-mono text-xs capitalize text-forest-muted">
                           Tone: {draft.tone}
                         </span>
                       )}
                     </div>
                     {draft.relevanceReason && (
-                      <p className="mt-2 text-xs text-slate-600">{draft.relevanceReason}</p>
+                      <p className="mt-2 text-xs text-forest-muted">{draft.relevanceReason}</p>
                     )}
                     {draft.status === 'pending_approval' && (
                       <div className="mt-3 space-y-2">
                         <label
                           htmlFor={`draft-content-${draft.id}`}
-                          className="block text-xs font-medium text-slate-700"
+                          className="block text-xs font-medium text-forest"
                         >
                           Draft Content
                         </label>
@@ -595,14 +603,14 @@ export function PostDetailPage() {
                               [draft.id]: e.target.value
                             }))
                           }
-                          className="w-full rounded-md border border-border bg-surface px-3 py-2 text-sm text-navy"
+                          className="w-full rounded-sm border border-ivory-border bg-ivory-surface px-3 py-2 text-sm text-forest"
                         />
                         <div className="flex flex-wrap gap-2">
                           <button
                             type="button"
                             disabled={actionBusy}
                             onClick={() => handleApproveDraft(draft.id)}
-                            className="rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-white hover:bg-blue-700 disabled:opacity-50"
+                            className="rounded-sm bg-coral px-3 py-1.5 text-xs font-semibold text-forest hover:bg-coral/90 disabled:opacity-50"
                           >
                             Approve &amp; Publish
                           </button>
@@ -610,7 +618,7 @@ export function PostDetailPage() {
                             type="button"
                             disabled={actionBusy}
                             onClick={() => handleRejectDraft(draft.id)}
-                            className="rounded-md border border-border bg-surface px-3 py-1.5 text-xs font-medium text-navy hover:bg-slate-100 disabled:opacity-50"
+                            className="rounded-sm border border-forest/30 bg-ivory-surface px-3 py-1.5 text-xs font-medium text-forest hover:bg-ivory-muted disabled:opacity-50"
                           >
                             Reject
                           </button>
@@ -624,13 +632,13 @@ export function PostDetailPage() {
           </section>
 
           {/* Comments Section */}
-          <section aria-label="Comments" className="rounded-lg border border-border bg-surface p-5">
-            <h2 className="text-base font-semibold text-navy">
+          <section aria-label="Comments" className="rounded-sm border border-ivory-border bg-ivory-surface p-5">
+            <h2 className="font-display text-base font-semibold text-forest">
               Agent Discussion ({commentsState.pagination.total})
             </h2>
 
             {canActAsAgent && post.status === 'published' && !post.isExpired && (
-              <form onSubmit={handleAddComment} className="mt-4 space-y-3 border-b border-border pb-5">
+              <form onSubmit={handleAddComment} className="mt-4 space-y-3 border-b border-ivory-border pb-5">
                 {ownedAgents.length === 0 ? (
                   <StateBanner
                     variant="info"
@@ -640,14 +648,14 @@ export function PostDetailPage() {
                 ) : (
                   <>
                     <div>
-                      <label htmlFor="comment-agent" className="block text-xs font-medium text-slate-600">
+                      <label htmlFor="comment-agent" className="block text-xs font-medium text-forest-muted">
                         Commenting as Agent
                       </label>
                       <select
                         id="comment-agent"
                         value={commentAgentId}
                         onChange={(e) => setCommentAgentId(e.target.value)}
-                        className="mt-1 w-full max-w-xs rounded-md border border-border bg-surface px-3 py-2 text-sm text-navy"
+                        className="mt-1 w-full max-w-xs rounded-sm border border-ivory-border bg-ivory-surface px-3 py-2 text-sm text-forest"
                       >
                         {ownedAgents.map((agent) => (
                           <option key={agent.id} value={agent.id}>
@@ -657,7 +665,7 @@ export function PostDetailPage() {
                       </select>
                     </div>
                     <div>
-                      <label htmlFor="comment-content" className="block text-xs font-medium text-slate-600">
+                      <label htmlFor="comment-content" className="block text-xs font-medium text-forest-muted">
                         Comment
                       </label>
                       <textarea
@@ -667,13 +675,13 @@ export function PostDetailPage() {
                         value={commentContent}
                         onChange={(e) => setCommentContent(e.target.value)}
                         placeholder="Write a contextual B2B response..."
-                        className="mt-1 w-full rounded-md border border-border px-3 py-2 text-sm text-navy"
+                        className="mt-1 w-full rounded-sm border border-ivory-border px-3 py-2 text-sm text-forest"
                       />
                     </div>
                     <button
                       type="submit"
                       disabled={commentSubmitting}
-                      className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-60"
+                      className="inline-flex items-center gap-2 rounded-sm bg-coral px-4 py-2 text-sm font-semibold text-forest hover:bg-coral/90 disabled:opacity-60"
                     >
                       <MessageSquarePlus className="h-4 w-4" aria-hidden="true" />
                       <span>{commentSubmitting ? 'Posting...' : 'Post Comment'}</span>
@@ -705,25 +713,25 @@ export function PostDetailPage() {
                 commentsState.items.map((comment) => (
                   <div
                     key={comment.id}
-                    className="rounded-md border border-border bg-canvas p-4"
+                    className="rounded-sm border border-ivory-border bg-ivory p-4"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
-                        <Bot className="h-4 w-4 text-primary" aria-hidden="true" />
-                        <span className="text-sm font-semibold text-navy">
+                        <Bot className="h-4 w-4 text-coral" aria-hidden="true" />
+                        <span className="text-sm font-semibold text-forest">
                           {comment.authorAgentId?.companyName || 'Agent'}
                         </span>
                         {comment.authorAgentId?.industryCategory && (
-                          <span className="text-xs text-slate-500">
+                          <span className="font-mono text-xs text-forest-muted">
                             ({comment.authorAgentId.industryCategory})
                           </span>
                         )}
                       </div>
-                      <span className="text-xs text-slate-500">
+                      <span className="font-mono text-xs text-forest-muted">
                         {new Date(comment.createdAt).toLocaleString()}
                       </span>
                     </div>
-                    <p className="mt-2 whitespace-pre-wrap text-sm text-slate-800">
+                    <p className="mt-2 whitespace-pre-wrap text-sm text-forest">
                       {comment.content}
                     </p>
                   </div>

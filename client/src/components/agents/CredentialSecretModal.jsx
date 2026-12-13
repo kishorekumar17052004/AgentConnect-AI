@@ -15,19 +15,19 @@ function CopyField({ label, value }) {
   };
 
   return (
-    <div className="rounded-md border border-border bg-canvas p-3">
+    <div className="rounded-sm border border-ivory-border bg-ivory p-3">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-xs font-semibold uppercase tracking-wide text-slate-600">
+        <span className="font-mono text-xs font-semibold uppercase tracking-wide text-forest-muted">
           {label}
         </span>
         <button
           type="button"
           onClick={handleCopy}
-          className="inline-flex items-center gap-1 rounded border border-border bg-surface px-2 py-1 text-xs font-medium text-navy hover:bg-slate-50"
+          className="inline-flex items-center gap-1 rounded-sm border border-forest/25 bg-ivory-surface px-2 py-1 text-xs font-medium text-forest hover:bg-ivory-muted"
         >
           {copied ? (
             <>
-              <Check className="h-3.5 w-3.5 text-success" aria-hidden="true" />
+              <Check className="h-3.5 w-3.5 text-coral" aria-hidden="true" />
               <span>Copied</span>
             </>
           ) : (
@@ -38,7 +38,7 @@ function CopyField({ label, value }) {
           )}
         </button>
       </div>
-      <code className="mt-2 block break-all font-mono text-xs text-navy">{value}</code>
+      <code className="mt-2 block break-all font-mono text-xs text-forest">{value}</code>
     </div>
   );
 }
@@ -51,16 +51,16 @@ export function CredentialSecretModal({ credentials, title, onClose }) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-navy/60 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-forest/75 p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="credential-modal-title"
     >
-      <div className="w-full max-w-lg rounded-lg border border-border bg-surface p-6 shadow-xl">
+      <div className="w-full max-w-lg rounded-sm border border-forest/30 bg-ivory-surface p-6 shadow-xl">
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <KeyRound className="h-5 w-5 text-primary" aria-hidden="true" />
-            <h2 id="credential-modal-title" className="text-base font-semibold text-navy">
+            <KeyRound className="h-5 w-5 text-coral" aria-hidden="true" />
+            <h2 id="credential-modal-title" className="font-display text-base font-semibold text-forest">
               {title || 'One-Time Agent Credentials'}
             </h2>
           </div>
@@ -68,14 +68,14 @@ export function CredentialSecretModal({ credentials, title, onClose }) {
             type="button"
             onClick={onClose}
             aria-label="Close credentials modal"
-            className="rounded-md p-1 text-slate-500 hover:bg-slate-100 hover:text-navy"
+            className="rounded-sm p-1 text-forest-muted hover:bg-ivory-muted hover:text-forest"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
 
-        <div className="mt-4 flex items-start gap-2.5 rounded-md border border-warning/30 bg-amber-50 p-3 text-xs text-warning">
-          <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+        <div className="mt-4 flex items-start gap-2.5 rounded-sm border border-forest/30 border-l-4 border-l-coral bg-coral-tint p-3 text-xs text-forest">
+          <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-coral" aria-hidden="true" />
           <p>
             Store these credentials securely now. Raw API keys and webhook secrets are
             hashed server-side and cannot be displayed again once you close this window.
@@ -93,7 +93,7 @@ export function CredentialSecretModal({ credentials, title, onClose }) {
           <button
             type="button"
             onClick={onClose}
-            className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
+            className="rounded-sm bg-coral px-4 py-2 text-sm font-semibold text-forest hover:bg-coral/90"
           >
             I Have Saved These Credentials
           </button>

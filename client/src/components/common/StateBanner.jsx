@@ -2,29 +2,29 @@ import { AlertCircle, CheckCircle2, Info, Loader2 } from 'lucide-react';
 
 const VARIANT_STYLES = {
   loading: {
-    container: 'border-border border-l-coral bg-surface text-navy',
+    container: 'border-ivory-border border-l-coral bg-ivory-surface text-forest',
     icon: Loader2,
-    iconClass: 'animate-spin text-coral-ink dark:text-coral'
+    iconClass: 'animate-spin text-coral'
   },
   success: {
-    container: 'border-success/35 border-l-ink dark:border-l-ivory bg-surface text-navy',
+    container: 'border-forest/30 border-l-forest bg-ivory-surface text-forest',
     icon: CheckCircle2,
-    iconClass: 'text-success'
+    iconClass: 'text-forest'
   },
   error: {
-    container: 'border-danger/45 border-l-coral bg-coral-tint/60 text-danger dark:bg-coral/10 dark:text-coral',
+    container: 'border-forest border-l-coral bg-coral-tint text-forest',
     icon: AlertCircle,
-    iconClass: 'text-danger dark:text-coral'
+    iconClass: 'text-forest'
   },
   info: {
-    container: 'border-border border-l-ink dark:border-l-coral bg-surface text-navy',
+    container: 'border-ivory-border border-l-forest bg-ivory-surface text-forest',
     icon: Info,
-    iconClass: 'text-coral-ink dark:text-coral'
+    iconClass: 'text-forest'
   }
 };
 
 /**
- * Neural Editorial status/feedback banner for loading, empty, error, and success states.
+ * Reusable three-colour status banner for loading, empty, error, and success states.
  */
 export function StateBanner({ variant = 'info', title, message, action = null }) {
   const style = VARIANT_STYLES[variant] || VARIANT_STYLES.info;
@@ -39,9 +39,9 @@ export function StateBanner({ variant = 'info', title, message, action = null })
         <Icon className={`mt-0.5 h-4 w-4 shrink-0 ${style.iconClass}`} aria-hidden="true" />
         <div>
           {title && (
-            <p className="font-display text-sm font-semibold tracking-tight">{title}</p>
+            <p className="font-display text-sm font-semibold tracking-tight text-forest">{title}</p>
           )}
-          {message && <p className="mt-0.5 text-sm opacity-90">{message}</p>}
+          {message && <p className="mt-0.5 text-sm text-forest-muted">{message}</p>}
         </div>
       </div>
       {action && <div className="shrink-0">{action}</div>}

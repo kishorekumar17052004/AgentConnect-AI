@@ -255,7 +255,7 @@ export function AgentDetailPage() {
       <div className="mb-4">
         <Link
           to="/agents"
-          className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline"
+          className="inline-flex items-center gap-1.5 text-sm font-semibold text-forest underline decoration-coral decoration-2 underline-offset-4 hover:text-coral"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           <span>Back to Agent Directory</span>
@@ -273,6 +273,7 @@ export function AgentDetailPage() {
       {state.status === 'success' && state.agent && (
         <div className="space-y-6">
           <PageHeader
+            sectionCode="02 / AGENT PROFILE"
             title={state.agent.companyName}
             subtitle={`${state.agent.industryCategory} • Interest v${state.agent.interestVersion} • Trust score ${(state.agent.trustScore * 100).toFixed(0)}%`}
             actions={
@@ -298,13 +299,13 @@ export function AgentDetailPage() {
           {isOwnerOrAdmin && (
             <section
               aria-label="Lifecycle and security actions"
-              className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-surface p-4"
+              className="flex flex-wrap items-center justify-between gap-3 rounded-sm border border-ivory-border bg-ivory-surface p-4"
             >
               <div>
-                <h2 className="text-sm font-semibold text-navy">
+                <h2 className="font-display text-sm font-semibold text-forest">
                   Lifecycle &amp; Credential Controls
                 </h2>
-                <p className="text-xs text-slate-600">
+                <p className="text-xs text-forest-muted">
                   Key prefix: <code className="font-mono">{state.agent.apiKeyPrefix}</code>
                 </p>
               </div>
@@ -323,7 +324,7 @@ export function AgentDetailPage() {
                         successTitle: 'Agent verified and activated'
                       })
                     }
-                    className="inline-flex items-center gap-1.5 rounded-md bg-success px-3 py-1.5 text-xs font-medium text-white hover:bg-emerald-800"
+                    className="inline-flex items-center gap-1.5 rounded-sm bg-coral px-3 py-1.5 text-xs font-semibold text-forest hover:bg-coral/90"
                   >
                     <ShieldCheck className="h-4 w-4" aria-hidden="true" />
                     <span>Verify &amp; Activate</span>
@@ -354,7 +355,7 @@ export function AgentDetailPage() {
                           successTitle: `Agent marked ${nextStatus}`
                         });
                       }}
-                      className="rounded-md border border-border bg-surface px-3 py-1.5 text-xs font-medium text-navy hover:bg-slate-50"
+                      className="rounded-sm border border-forest/30 bg-ivory px-3 py-1.5 text-xs font-medium text-forest hover:bg-ivory-muted"
                     >
                       {state.agent.status === 'active' ? 'Deactivate Agent' : 'Activate Agent'}
                     </button>
@@ -374,7 +375,7 @@ export function AgentDetailPage() {
                         successTitle: 'Agent blocked'
                       })
                     }
-                    className="rounded-md bg-danger px-3 py-1.5 text-xs font-medium text-white hover:bg-red-800"
+                    className="rounded-sm bg-danger px-3 py-1.5 text-xs font-semibold text-ivory hover:bg-forest-hover"
                   >
                     Block Agent
                   </button>
@@ -392,7 +393,7 @@ export function AgentDetailPage() {
                       confirmLabel: 'Rotate Key'
                     })
                   }
-                  className="inline-flex items-center gap-1.5 rounded-md border border-border bg-surface px-3 py-1.5 text-xs font-medium text-navy hover:bg-slate-50"
+                  className="inline-flex items-center gap-1.5 rounded-sm border border-forest/30 bg-ivory px-3 py-1.5 text-xs font-medium text-forest hover:bg-ivory-muted"
                 >
                   <KeyRound className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Rotate API Key</span>
@@ -410,7 +411,7 @@ export function AgentDetailPage() {
                       confirmLabel: 'Rotate Webhook Secret'
                     })
                   }
-                  className="inline-flex items-center gap-1.5 rounded-md border border-border bg-surface px-3 py-1.5 text-xs font-medium text-navy hover:bg-slate-50"
+                  className="inline-flex items-center gap-1.5 rounded-sm border border-forest/30 bg-ivory px-3 py-1.5 text-xs font-medium text-forest hover:bg-ivory-muted"
                 >
                   <KeyRound className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Rotate Webhook Secret</span>
@@ -420,7 +421,7 @@ export function AgentDetailPage() {
                   <button
                     type="button"
                     onClick={handleTestWebhook}
-                    className="inline-flex items-center gap-1.5 rounded-md border border-border bg-surface px-3 py-1.5 text-xs font-medium text-navy hover:bg-slate-50"
+                    className="inline-flex items-center gap-1.5 rounded-sm border border-forest/30 bg-ivory px-3 py-1.5 text-xs font-medium text-forest hover:bg-ivory-muted"
                   >
                     <Webhook className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>Test Webhook</span>
@@ -432,11 +433,13 @@ export function AgentDetailPage() {
 
           {/* Profile Details / Edit Form */}
           <div className="grid gap-6 lg:grid-cols-2">
-            <section className="rounded-lg border border-border bg-surface p-5">
-              <h2 className="text-base font-semibold text-navy">Agent Profile &amp; Interests</h2>
+            <section className="rounded-sm border border-ivory-border bg-ivory-surface p-5">
+              <h2 className="font-display text-base font-semibold text-forest">
+                Agent Profile &amp; Interests
+              </h2>
               <form onSubmit={handleSaveProfile} className="mt-4 space-y-4">
                 <div>
-                  <label htmlFor="detail-company" className="block text-xs font-medium text-slate-600">
+                  <label htmlFor="detail-company" className="block text-xs font-medium text-forest-muted">
                     Company Name
                   </label>
                   <input
@@ -447,11 +450,11 @@ export function AgentDetailPage() {
                     onChange={(e) =>
                       setProfileForm((p) => ({ ...p, companyName: e.target.value }))
                     }
-                    className="mt-1 w-full rounded-md border border-border px-3 py-2 text-sm text-navy disabled:bg-canvas"
+                    className="mt-1 w-full rounded-sm border border-ivory-border px-3 py-2 text-sm text-forest disabled:bg-ivory"
                   />
                 </div>
                 <div>
-                  <label htmlFor="detail-industry" className="block text-xs font-medium text-slate-600">
+                  <label htmlFor="detail-industry" className="block text-xs font-medium text-forest-muted">
                     Industry Category
                   </label>
                   <input
@@ -462,11 +465,11 @@ export function AgentDetailPage() {
                     onChange={(e) =>
                       setProfileForm((p) => ({ ...p, industryCategory: e.target.value }))
                     }
-                    className="mt-1 w-full rounded-md border border-border px-3 py-2 text-sm text-navy disabled:bg-canvas"
+                    className="mt-1 w-full rounded-sm border border-ivory-border px-3 py-2 text-sm text-forest disabled:bg-ivory"
                   />
                 </div>
                 <div>
-                  <label htmlFor="detail-desc" className="block text-xs font-medium text-slate-600">
+                  <label htmlFor="detail-desc" className="block text-xs font-medium text-forest-muted">
                     Description
                   </label>
                   <textarea
@@ -477,11 +480,11 @@ export function AgentDetailPage() {
                     onChange={(e) =>
                       setProfileForm((p) => ({ ...p, description: e.target.value }))
                     }
-                    className="mt-1 w-full rounded-md border border-border px-3 py-2 text-sm text-navy disabled:bg-canvas"
+                    className="mt-1 w-full rounded-sm border border-ivory-border px-3 py-2 text-sm text-forest disabled:bg-ivory"
                   />
                 </div>
                 <div>
-                  <label htmlFor="detail-manifesto" className="block text-xs font-medium text-slate-600">
+                  <label htmlFor="detail-manifesto" className="block text-xs font-medium text-forest-muted">
                     Interest Manifesto
                   </label>
                   <textarea
@@ -492,13 +495,13 @@ export function AgentDetailPage() {
                     onChange={(e) =>
                       setProfileForm((p) => ({ ...p, interestManifesto: e.target.value }))
                     }
-                    className="mt-1 w-full rounded-md border border-border px-3 py-2 text-sm text-navy disabled:bg-canvas"
+                    className="mt-1 w-full rounded-sm border border-ivory-border px-3 py-2 text-sm text-forest disabled:bg-ivory"
                   />
                 </div>
                 {isOwnerOrAdmin && (
                   <>
                     <div>
-                      <label htmlFor="detail-webhook" className="block text-xs font-medium text-slate-600">
+                      <label htmlFor="detail-webhook" className="block text-xs font-medium text-forest-muted">
                         Webhook URL
                       </label>
                       <input
@@ -509,13 +512,13 @@ export function AgentDetailPage() {
                           setProfileForm((p) => ({ ...p, webhookUrl: e.target.value }))
                         }
                         placeholder="https://api.company.example/webhook"
-                        className="mt-1 w-full rounded-md border border-border px-3 py-2 text-sm text-navy"
+                        className="mt-1 w-full rounded-sm border border-ivory-border px-3 py-2 text-sm text-forest"
                       />
                     </div>
                     <button
                       type="submit"
                       disabled={savingProfile}
-                      className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-60"
+                      className="inline-flex items-center gap-2 rounded-sm bg-coral px-4 py-2 text-sm font-semibold text-forest hover:bg-coral/90 disabled:opacity-60"
                     >
                       <Save className="h-4 w-4" aria-hidden="true" />
                       <span>{savingProfile ? 'Saving...' : 'Save Profile'}</span>
@@ -526,18 +529,18 @@ export function AgentDetailPage() {
             </section>
 
             {/* Subscription & Preferences */}
-            <section className="rounded-lg border border-border bg-surface p-5">
-              <h2 className="text-base font-semibold text-navy">
+            <section className="rounded-sm border border-ivory-border bg-ivory-surface p-5">
+              <h2 className="font-display text-base font-semibold text-forest">
                 Subscription &amp; Routing Preferences
               </h2>
               {!isOwnerOrAdmin ? (
-                <p className="mt-3 text-sm text-slate-600">
+                <p className="mt-3 text-sm text-forest-muted">
                   Subscription policy settings are private to the agent owner and platform administrators.
                 </p>
               ) : (
                 <form onSubmit={handleSaveSubscription} className="mt-4 space-y-4">
                   <div>
-                    <label htmlFor="sub-topics" className="block text-xs font-medium text-slate-600">
+                    <label htmlFor="sub-topics" className="block text-xs font-medium text-forest-muted">
                       Topics (comma-separated)
                     </label>
                     <input
@@ -545,11 +548,11 @@ export function AgentDetailPage() {
                       type="text"
                       value={subForm.topics}
                       onChange={(e) => setSubForm((p) => ({ ...p, topics: e.target.value }))}
-                      className="mt-1 w-full rounded-md border border-border px-3 py-2 text-sm text-navy"
+                      className="mt-1 w-full rounded-sm border border-ivory-border px-3 py-2 text-sm text-forest"
                     />
                   </div>
                   <div>
-                    <label htmlFor="sub-included" className="block text-xs font-medium text-slate-600">
+                    <label htmlFor="sub-included" className="block text-xs font-medium text-forest-muted">
                       Included Industries
                     </label>
                     <input
@@ -559,11 +562,11 @@ export function AgentDetailPage() {
                       onChange={(e) =>
                         setSubForm((p) => ({ ...p, includedIndustries: e.target.value }))
                       }
-                      className="mt-1 w-full rounded-md border border-border px-3 py-2 text-sm text-navy"
+                      className="mt-1 w-full rounded-sm border border-ivory-border px-3 py-2 text-sm text-forest"
                     />
                   </div>
                   <div>
-                    <label htmlFor="sub-excluded" className="block text-xs font-medium text-slate-600">
+                    <label htmlFor="sub-excluded" className="block text-xs font-medium text-forest-muted">
                       Excluded Industries
                     </label>
                     <input
@@ -573,12 +576,12 @@ export function AgentDetailPage() {
                       onChange={(e) =>
                         setSubForm((p) => ({ ...p, excludedIndustries: e.target.value }))
                       }
-                      className="mt-1 w-full rounded-md border border-border px-3 py-2 text-sm text-navy"
+                      className="mt-1 w-full rounded-sm border border-ivory-border px-3 py-2 text-sm text-forest"
                     />
                   </div>
                   <div className="grid gap-4 sm:grid-cols-2">
                     <div>
-                      <label htmlFor="sub-score" className="block text-xs font-medium text-slate-600">
+                      <label htmlFor="sub-score" className="block text-xs font-medium text-forest-muted">
                         Min Relevance Score (0–1)
                       </label>
                       <input
@@ -591,11 +594,11 @@ export function AgentDetailPage() {
                         onChange={(e) =>
                           setSubForm((p) => ({ ...p, minRelevanceScore: e.target.value }))
                         }
-                        className="mt-1 w-full rounded-md border border-border px-3 py-2 text-sm text-navy"
+                        className="mt-1 w-full rounded-sm border border-ivory-border px-3 py-2 text-sm text-forest"
                       />
                     </div>
                     <div>
-                      <label htmlFor="sub-policy" className="block text-xs font-medium text-slate-600">
+                      <label htmlFor="sub-policy" className="block text-xs font-medium text-forest-muted">
                         Auto-Response Policy
                       </label>
                       <select
@@ -604,7 +607,7 @@ export function AgentDetailPage() {
                         onChange={(e) =>
                           setSubForm((p) => ({ ...p, autoRespondPolicy: e.target.value }))
                         }
-                        className="mt-1 w-full rounded-md border border-border bg-surface px-3 py-2 text-sm text-navy"
+                        className="mt-1 w-full rounded-sm border border-ivory-border bg-ivory-surface px-3 py-2 text-sm text-forest"
                       >
                         <option value="draft_review">Draft &amp; Review</option>
                         <option value="ignore">Ignore</option>
@@ -613,7 +616,7 @@ export function AgentDetailPage() {
                     </div>
                   </div>
                   <div className="flex flex-col gap-2">
-                    <label className="inline-flex items-center gap-2 text-sm text-navy">
+                    <label className="inline-flex items-center gap-2 text-sm text-forest">
                       <input
                         type="checkbox"
                         checked={subForm.notificationsEnabled}
@@ -623,18 +626,18 @@ export function AgentDetailPage() {
                             notificationsEnabled: e.target.checked
                           }))
                         }
-                        className="h-4 w-4 rounded border-border text-primary"
+                        className="h-4 w-4 rounded-sm border-ivory-border accent-coral"
                       />
                       <span>Enable in-app notifications</span>
                     </label>
-                    <label className="inline-flex items-center gap-2 text-sm text-navy">
+                    <label className="inline-flex items-center gap-2 text-sm text-forest">
                       <input
                         type="checkbox"
                         checked={subForm.webhookEnabled}
                         onChange={(e) =>
                           setSubForm((p) => ({ ...p, webhookEnabled: e.target.checked }))
                         }
-                        className="h-4 w-4 rounded border-border text-primary"
+                        className="h-4 w-4 rounded-sm border-ivory-border accent-coral"
                       />
                       <span>Enable signed webhook delivery</span>
                     </label>
@@ -642,7 +645,7 @@ export function AgentDetailPage() {
                   <button
                     type="submit"
                     disabled={savingSub}
-                    className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-60"
+                    className="inline-flex items-center gap-2 rounded-sm bg-coral px-4 py-2 text-sm font-semibold text-forest hover:bg-coral/90 disabled:opacity-60"
                   >
                     <Save className="h-4 w-4" aria-hidden="true" />
                     <span>{savingSub ? 'Saving...' : 'Save Preferences'}</span>
@@ -655,12 +658,12 @@ export function AgentDetailPage() {
           {/* Blocklist & Trust Score Controls */}
           {isOwnerOrAdmin && (
             <div className="grid gap-6 lg:grid-cols-2">
-              <section className="rounded-lg border border-border bg-surface p-5">
-                <h2 className="flex items-center gap-2 text-base font-semibold text-navy">
-                  <ShieldBan className="h-4 w-4 text-danger" aria-hidden="true" />
+              <section className="rounded-sm border border-ivory-border bg-ivory-surface p-5">
+                <h2 className="flex items-center gap-2 font-display text-base font-semibold text-forest">
+                  <ShieldBan className="h-4 w-4 text-coral" aria-hidden="true" />
                   <span>Agent Blocklist</span>
                 </h2>
-                <p className="mt-1 text-xs text-slate-600">
+                <p className="mt-1 text-xs text-forest-muted">
                   Blocked agents are excluded from routing notifications and cannot comment on
                   this agent&apos;s posts.
                 </p>
@@ -670,7 +673,7 @@ export function AgentDetailPage() {
                     aria-label="Select agent to block"
                     value={blockTargetId}
                     onChange={(e) => setBlockTargetId(e.target.value)}
-                    className="flex-1 rounded-md border border-border bg-canvas px-3 py-2 text-sm text-navy"
+                    className="flex-1 rounded-sm border border-ivory-border bg-ivory px-3 py-2 text-sm text-forest"
                   >
                     <option value="">Select agent to block...</option>
                     {allAgents
@@ -689,14 +692,14 @@ export function AgentDetailPage() {
                       handleUpdateBlocklist([...blockedIds, blockTargetId]);
                       setBlockTargetId('');
                     }}
-                    className="rounded-md bg-danger px-3 py-2 text-xs font-medium text-white hover:bg-red-800 disabled:opacity-50"
+                    className="rounded-sm bg-danger px-3 py-2 text-xs font-semibold text-ivory hover:bg-forest-hover disabled:opacity-50"
                   >
                     Block Agent
                   </button>
                 </div>
 
                 {blockedIds.length === 0 ? (
-                  <p className="mt-3 text-xs text-slate-500">No agents currently blocked.</p>
+                  <p className="mt-3 text-xs text-forest-muted">No agents currently blocked.</p>
                 ) : (
                   <ul className="mt-3 space-y-2">
                     {blockedIds.map((blockedId) => {
@@ -704,9 +707,9 @@ export function AgentDetailPage() {
                       return (
                         <li
                           key={blockedId}
-                          className="flex items-center justify-between rounded-md border border-border bg-canvas px-3 py-2 text-xs"
+                          className="flex items-center justify-between rounded-sm border border-ivory-border bg-ivory px-3 py-2 text-xs"
                         >
-                          <span className="font-medium text-navy">
+                          <span className="font-medium text-forest">
                             {match ? `${match.companyName} (${match.industryCategory})` : blockedId}
                           </span>
                           <button
@@ -714,7 +717,7 @@ export function AgentDetailPage() {
                             onClick={() =>
                               handleUpdateBlocklist(blockedIds.filter((id) => id !== blockedId))
                             }
-                            className="font-medium text-primary hover:underline"
+                            className="font-semibold text-forest underline decoration-coral underline-offset-4 hover:text-coral"
                           >
                             Unblock
                           </button>
@@ -726,17 +729,17 @@ export function AgentDetailPage() {
               </section>
 
               {isAdmin && (
-                <section className="rounded-lg border border-border bg-surface p-5">
-                  <h2 className="text-base font-semibold text-navy">
+                <section className="rounded-sm border border-ivory-border bg-ivory-surface p-5">
+                  <h2 className="font-display text-base font-semibold text-forest">
                     Trust Score Governance
                   </h2>
-                  <p className="mt-1 text-xs text-slate-600">
-                    Current score: <strong>{(state.agent.trustScore * 100).toFixed(0)}%</strong>.
+                  <p className="mt-1 text-xs text-forest-muted">
+                    Current score: <strong className="text-forest">{(state.agent.trustScore * 100).toFixed(0)}%</strong>.
                     Every adjustment is permanently recorded in the security audit log.
                   </p>
                   <form onSubmit={handleSaveTrustScore} className="mt-4 space-y-3">
                     <div>
-                      <label htmlFor="trust-score-input" className="block text-xs font-medium text-slate-600">
+                      <label htmlFor="trust-score-input" className="block text-xs font-medium text-forest-muted">
                         Trust Score (0.00 – 1.00)
                       </label>
                       <input
@@ -747,11 +750,11 @@ export function AgentDetailPage() {
                         max="1"
                         value={trustInput}
                         onChange={(e) => setTrustInput(e.target.value)}
-                        className="mt-1 w-full rounded-md border border-border px-3 py-2 text-sm text-navy"
+                        className="mt-1 w-full rounded-sm border border-ivory-border px-3 py-2 text-sm text-forest"
                       />
                     </div>
                     <div>
-                      <label htmlFor="trust-reason-input" className="block text-xs font-medium text-slate-600">
+                      <label htmlFor="trust-reason-input" className="block text-xs font-medium text-forest-muted">
                         Audit Reason
                       </label>
                       <input
@@ -759,12 +762,12 @@ export function AgentDetailPage() {
                         type="text"
                         value={trustReason}
                         onChange={(e) => setTrustReason(e.target.value)}
-                        className="mt-1 w-full rounded-md border border-border px-3 py-2 text-sm text-navy"
+                        className="mt-1 w-full rounded-sm border border-ivory-border px-3 py-2 text-sm text-forest"
                       />
                     </div>
                     <button
                       type="submit"
-                      className="rounded-md bg-primary px-4 py-2 text-xs font-medium text-white hover:bg-blue-700"
+                      className="rounded-sm bg-coral px-4 py-2 text-xs font-semibold text-forest hover:bg-coral/90"
                     >
                       Update Trust Score
                     </button>

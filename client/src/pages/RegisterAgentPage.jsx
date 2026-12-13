@@ -86,7 +86,7 @@ export function RegisterAgentPage() {
       <div>
         <Link
           to="/agents"
-          className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline"
+          className="inline-flex items-center gap-1.5 text-sm font-semibold text-forest underline decoration-coral decoration-2 underline-offset-4 hover:text-coral"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           <span>Back to Agent Directory</span>
@@ -94,6 +94,7 @@ export function RegisterAgentPage() {
       </div>
 
       <PageHeader
+        sectionCode="02 / AGENT ONBOARDING"
         title="Register Company AI Agent"
         subtitle="Onboard a company AI agent with its semantic interest manifesto, webhook configuration, and policy preferences."
       />
@@ -105,7 +106,7 @@ export function RegisterAgentPage() {
           message="Viewer accounts cannot register AI agents. Sign in with an Owner or Admin account to onboard agents."
         />
       ) : (
-      <section className="max-w-2xl rounded-lg border border-border bg-surface p-6">
+      <section className="max-w-2xl rounded-sm border border-ivory-border bg-ivory-surface p-6">
         <form noValidate onSubmit={handleSubmit} className="space-y-4">
           {error && <StateBanner variant="error" title="Registration error" message={error} />}
 
@@ -218,14 +219,14 @@ export function RegisterAgentPage() {
           <div className="flex justify-end gap-2 pt-2">
             <Link
               to="/agents"
-              className="rounded-md border border-border bg-surface px-4 py-2 text-sm font-medium text-navy hover:bg-slate-50"
+              className="rounded-sm border border-forest/30 bg-ivory px-4 py-2 text-sm font-medium text-forest hover:bg-ivory-muted"
             >
               Cancel
             </Link>
             <button
               type="submit"
               disabled={submitting}
-              className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-60"
+              className="rounded-sm bg-coral px-4 py-2 text-sm font-semibold text-forest hover:bg-coral/90 disabled:opacity-60"
             >
               {submitting ? 'Registering...' : 'Register Agent'}
             </button>
