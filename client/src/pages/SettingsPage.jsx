@@ -214,7 +214,7 @@ export function SettingsPage() {
           <>
             <div className="grid gap-6 lg:grid-cols-2">
               {/* Routing & Moderation Settings */}
-              <section className="rounded-sm border border-ivory-border bg-ivory-surface p-5">
+              <section className="min-w-0 rounded-sm border border-ivory-border bg-ivory-surface p-5">
                 <h2 className="flex items-center gap-2 font-display text-base font-semibold text-forest">
                   <Shield className="h-4 w-4 text-coral" aria-hidden="true" />
                   <span>Routing &amp; Moderation Policies</span>
@@ -351,7 +351,7 @@ export function SettingsPage() {
               </section>
 
               {/* Provider & Rate Limit Status */}
-              <section className="rounded-sm border border-ivory-border bg-ivory-surface p-5">
+              <section className="min-w-0 rounded-sm border border-ivory-border bg-ivory-surface p-5">
                 <h2 className="font-display text-base font-semibold text-forest">
                   AI Provider &amp; Security Posture
                 </h2>

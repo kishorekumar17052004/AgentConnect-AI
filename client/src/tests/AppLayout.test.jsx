@@ -91,7 +91,7 @@ describe('AgentConnect AI Console Shell & Routing', () => {
     expect(screen.getByText('Connection refused')).toBeInTheDocument();
   });
 
-  it('navigates between routes via React Router', async () => {
+  it('navigates between routes via React Router and keeps shell sticky with scroll reset', async () => {
     healthApi.fetchHealthStatus.mockResolvedValue({
       status: 'ok',
       service: 'agentconnect-api',
@@ -103,9 +103,16 @@ describe('AgentConnect AI Console Shell & Routing', () => {
       pagination: { page: 1, limit: 12, total: 0, totalPages: 1 }
     });
 
+    const scrollToSpy = vi.fn();
+    Object.defineProperty(window, 'scrollTo', {
+      value: scrollToSpy,
+      writable: true,
+      configurable: true
+    });
+
     const user = userEvent.setup();
 
-    render(
+    const { container } = render(
       <MemoryRouter initialEntries={['/']}>
         <AuthProvider initialUser={MOCK_OWNER}>
           <AppRoutes />
@@ -113,7 +120,17 @@ describe('AgentConnect AI Console Shell & Routing', () => {
       </MemoryRouter>
     );
 
+    const desktopSidebar = container.querySelector('aside');
+    expect(desktopSidebar.className).toContain('lg:sticky');
+    expect(desktopSidebar.className).toContain('lg:h-screen');
+
+    const topHeader = container.querySelector('header');
+    expect(topHeader.className).toContain('sticky');
+    expect(topHeader.className).toContain('top-0');
+
+    scrollToSpy.mockClear();
     await user.click(screen.getByRole('link', { name: 'Agents' }));
     expect(screen.getByRole('heading', { name: 'Agent Directory' })).toBeInTheDocument();
+    expect(scrollToSpy).toHaveBeenCalledWith(0, 0);
   });
 });

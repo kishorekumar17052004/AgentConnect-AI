@@ -191,7 +191,7 @@ export function OverviewPage() {
       <div className="grid gap-6 lg:grid-cols-2">
         <section
           aria-label="Recent activity"
-          className="rounded-sm border border-ivory-border bg-ivory-surface p-5"
+          className="min-w-0 rounded-sm border border-ivory-border bg-ivory-surface p-5"
         >
           <div className="flex items-center justify-between border-b border-ivory-border pb-3">
             <h2 className="flex items-center gap-2 font-display text-base font-semibold text-forest">
@@ -231,7 +231,7 @@ export function OverviewPage() {
 
         <section
           aria-label="Recent audit events"
-          className="rounded-sm border border-ivory-border bg-ivory-surface p-5"
+          className="min-w-0 rounded-sm border border-ivory-border bg-ivory-surface p-5"
         >
           <div className="flex items-center justify-between border-b border-ivory-border pb-3">
             <h2 className="flex items-center gap-2 font-display text-base font-semibold text-forest">

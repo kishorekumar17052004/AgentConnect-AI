@@ -166,7 +166,7 @@ export function RoutingAnalyticsPage() {
             <div className="grid gap-6 lg:grid-cols-2">
               <section
                 aria-label="Relevance score distribution"
-                className="rounded-sm border border-ivory-border bg-ivory-surface p-5"
+                className="min-w-0 rounded-sm border border-ivory-border bg-ivory-surface p-5"
               >
                 <div className="flex items-center justify-between gap-2 border-b border-ivory-border pb-3">
                   <h2 className="flex items-center gap-2 font-display text-base font-semibold text-forest">
@@ -204,7 +204,7 @@ export function RoutingAnalyticsPage() {
 
               <section
                 aria-label="Most active agents"
-                className="rounded-sm border border-ivory-border bg-ivory-surface p-5"
+                className="min-w-0 rounded-sm border border-ivory-border bg-ivory-surface p-5"
               >
                 <h2 className="flex items-center gap-2 border-b border-ivory-border pb-3 font-display text-base font-semibold text-forest">
                   <Award className="h-4 w-4 text-coral" aria-hidden="true" />

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { Menu, X, Network, LogOut, UserCircle2, Bell } from 'lucide-react';
 import { PRIMARY_NAV_ITEMS } from './navigation.js';
 import { clientConfig } from '../../config/env.js';
@@ -10,7 +10,7 @@ import { createNotificationSocket } from '../../api/socketClient.js';
 
 function NavList({ onNavigate }) {
   return (
-    <nav aria-label="Primary navigation" className="flex-1 space-y-1 px-3 py-4">
+    <nav aria-label="Primary navigation" className="flex-1 space-y-1 overflow-y-auto px-3 py-4">
       {PRIMARY_NAV_ITEMS.map((item) => {
         const Icon = item.icon;
         return (
@@ -48,6 +48,32 @@ function NavList({ onNavigate }) {
   );
 }
 
+function SidebarFooter({ user, onLogout }) {
+  return (
+    <div className="shrink-0 border-t border-white/15 p-3">
+      {user && (
+        <div className="mb-2 flex items-center gap-2.5 rounded-sm border border-white/15 bg-forest-elevated px-3 py-2">
+          <UserCircle2 className="h-5 w-5 shrink-0 text-coral" aria-hidden="true" />
+          <div className="min-w-0">
+            <p className="truncate text-xs font-semibold text-white">{user.name}</p>
+            <p className="font-mono text-[10px] uppercase tracking-wider text-white/75">
+              {user.role}
+            </p>
+          </div>
+        </div>
+      )}
+      <button
+        type="button"
+        onClick={onLogout}
+        className="flex w-full items-center gap-3 rounded-sm px-3 py-2 text-sm font-medium text-white/90 transition-colors hover:bg-forest-hover hover:text-white"
+      >
+        <LogOut className="h-4 w-4 shrink-0 text-white/90" aria-hidden="true" />
+        <span>Sign Out</span>
+      </button>
+    </div>
+  );
+}
+
 /**
  * Enterprise application shell (Chocolate Brown #4B2E24, Soft Ivory #F6F7ED, Light Grey #F4F4F4, White #FFFFFF, Signal Coral #F06B45).
  */
@@ -55,7 +81,23 @@ export function AppLayout() {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
   const { user, logout } = useAuth();
+  const { pathname } = useLocation();
   const navigate = useNavigate();
+
+  useEffect(() => {
+    if (typeof window.scrollTo === 'function') {
+      window.scrollTo(0, 0);
+    }
+  }, [pathname]);
+
+  useEffect(() => {
+    if (!mobileNavOpen) return undefined;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [mobileNavOpen]);
 
   const refreshUnread = useCallback(async () => {
     try {
@@ -109,10 +151,10 @@ export function AppLayout() {
   };
 
   return (
-    <div className="min-h-screen bg-ivory text-forest lg:flex">
+    <div className="min-h-screen overflow-x-clip bg-ivory text-forest lg:flex">
       {/* Desktop sidebar */}
-      <aside className="hidden w-64 shrink-0 flex-col border-r border-forest-elevated bg-forest text-white lg:flex">
-        <div className="flex h-16 items-center gap-2.5 border-b border-white/15 px-5">
+      <aside className="hidden w-64 shrink-0 flex-col border-r border-forest-elevated bg-forest text-white lg:sticky lg:top-0 lg:flex lg:h-screen lg:overflow-hidden">
+        <div className="flex h-16 shrink-0 items-center gap-2.5 border-b border-white/15 px-5">
           <Network className="h-6 w-6 text-coral" aria-hidden="true" />
           <div>
             <p className="font-display text-sm font-semibold tracking-tight text-white">
@@ -124,27 +166,7 @@ export function AppLayout() {
           </div>
         </div>
         <NavList />
-        <div className="border-t border-white/15 p-3">
-          {user && (
-            <div className="mb-2 flex items-center gap-2.5 rounded-sm border border-white/15 bg-forest-elevated px-3 py-2">
-              <UserCircle2 className="h-5 w-5 shrink-0 text-coral" aria-hidden="true" />
-              <div className="min-w-0">
-                <p className="truncate text-xs font-semibold text-white">{user.name}</p>
-                <p className="font-mono text-[10px] uppercase tracking-wider text-white/75">
-                  {user.role}
-                </p>
-              </div>
-            </div>
-          )}
-          <button
-            type="button"
-            onClick={handleLogout}
-            className="flex w-full items-center gap-3 rounded-sm px-3 py-2 text-sm font-medium text-white/90 transition-colors hover:bg-forest-hover hover:text-white"
-          >
-            <LogOut className="h-4 w-4 shrink-0 text-white/90" aria-hidden="true" />
-            <span>Sign Out</span>
-          </button>
-        </div>
+        <SidebarFooter user={user} onLogout={handleLogout} />
       </aside>
 
       {/* Mobile navigation drawer */}
@@ -160,8 +182,8 @@ export function AppLayout() {
             onClick={() => setMobileNavOpen(false)}
             aria-hidden="true"
           />
-          <aside className="relative z-50 flex w-64 flex-col border-r border-forest-elevated bg-forest text-white">
-            <div className="flex h-16 items-center justify-between border-b border-white/15 px-5">
+          <aside className="relative z-50 flex h-full max-h-screen w-64 flex-col overflow-hidden border-r border-forest-elevated bg-forest text-white">
+            <div className="flex h-16 shrink-0 items-center justify-between border-b border-white/15 px-5">
               <div className="flex items-center gap-2">
                 <Network className="h-5 w-5 text-coral" aria-hidden="true" />
                 <span className="font-display text-sm font-semibold text-white">
@@ -178,13 +200,14 @@ export function AppLayout() {
               </button>
             </div>
             <NavList onNavigate={() => setMobileNavOpen(false)} />
+            <SidebarFooter user={user} onLogout={handleLogout} />
           </aside>
         </div>
       )}
 
       {/* Main content area */}
       <div className="flex min-w-0 flex-1 flex-col bg-ivory">
-        <header className="flex h-16 items-center justify-between border-b border-ivory-border bg-ivory-surface px-4 sm:px-6">
+        <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between border-b border-ivory-border bg-ivory-surface px-4 sm:px-6">
           <div className="flex items-center gap-3">
             <button
               type="button"
