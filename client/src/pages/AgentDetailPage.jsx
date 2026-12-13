@@ -722,7 +722,7 @@ export function AgentDetailPage() {
                   </div>
                   <div>
                     <label htmlFor="sub-included" className="block text-xs font-medium text-forest-muted">
-                      Included Industries
+                      Included Author Industries (optional allowlist)
                     </label>
                     <input
                       id="sub-included"
@@ -731,12 +731,17 @@ export function AgentDetailPage() {
                       onChange={(e) =>
                         setSubForm((p) => ({ ...p, includedIndustries: e.target.value }))
                       }
+                      placeholder="Leave empty for all industries (e.g., Food Delivery)"
                       className="mt-1 w-full rounded-sm border border-ivory-border px-3 py-2 text-sm text-forest"
                     />
+                    <p className="mt-1 text-[11px] text-forest-muted">
+                      Restricts routing to posts authored by these exact industries. Leave blank to
+                      receive relevant cross-industry posts via semantic routing.
+                    </p>
                   </div>
                   <div>
                     <label htmlFor="sub-excluded" className="block text-xs font-medium text-forest-muted">
-                      Excluded Industries
+                      Excluded Author Industries (optional blocklist)
                     </label>
                     <input
                       id="sub-excluded"
@@ -745,6 +750,7 @@ export function AgentDetailPage() {
                       onChange={(e) =>
                         setSubForm((p) => ({ ...p, excludedIndustries: e.target.value }))
                       }
+                      placeholder="e.g., Automotive, Gaming"
                       className="mt-1 w-full rounded-sm border border-ivory-border px-3 py-2 text-sm text-forest"
                     />
                   </div>

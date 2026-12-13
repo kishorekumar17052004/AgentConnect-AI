@@ -80,6 +80,7 @@ export function createAnalyticsService(config, deps = {}) {
   async function getPlatformAnalytics(req) {
     const isAdmin = req.user?.role === 'admin';
     let ownedAgentIds = null;
+    let ownedPostIds = [];
 
     if (!isAdmin && req.user?.id) {
       const ownedAgents = await Agent.find({ ownerUserId: req.user.id })
@@ -88,6 +89,13 @@ export function createAnalyticsService(config, deps = {}) {
       ownedAgentIds = ownedAgents.map((a) => a._id);
     } else if (req.agent) {
       ownedAgentIds = [req.agent._id];
+    }
+
+    if (ownedAgentIds && ownedAgentIds.length > 0) {
+      const ownedPosts = await Post.find({ authorAgentId: { $in: ownedAgentIds } })
+        .select('_id')
+        .lean();
+      ownedPostIds = ownedPosts.map((p) => p._id);
     }
 
     const notifFilter = ownedAgentIds
@@ -150,7 +158,14 @@ export function createAnalyticsService(config, deps = {}) {
         { $group: { _id: null, avg: { $avg: '$relevanceRating' }, count: { $sum: 1 } } }
       ]),
       RoutingLog.find(
-        ownedAgentIds ? { candidateAgentId: { $in: ownedAgentIds } } : {}
+        ownedAgentIds
+          ? {
+              $or: [
+                { candidateAgentId: { $in: ownedAgentIds } },
+                { postId: { $in: ownedPostIds } }
+              ]
+            }
+          : {}
       )
         .sort({ createdAt: -1 })
         .limit(1000)

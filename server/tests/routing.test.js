@@ -769,9 +769,99 @@ test('Evaluation dataset achieves >= 0.85 precision, recall, and F1 on calibrate
     calibratedMetrics.recall >= 0.9,
     `Expected recall >= 0.90, got ${calibratedMetrics.recall}`
   );
-  assert.ok(
-    calibratedMetrics.f1 >= 0.92,
-    `Expected F1 >= 0.92, got ${calibratedMetrics.f1}`
-  );
+  assert.ok(calibratedMetrics.f1 >= 0.92, `Expected F1 >= 0.92, got ${calibratedMetrics.f1}`);
   assert.ok(calibratedMetrics.f1 > baselineMetrics.f1);
+});
+
+test('Stage 1 metadata exclusion persists diagnostics cleanly on RoutingJobRequest and analytics includes author-owned post logs', async () => {
+  const embeddingService = createTestEmbeddingService(config);
+  const vectorSearchService = createVectorSearchService(config);
+  const rerankerService = createRerankerService(config);
+  const routingService = createRoutingService(config, {
+    embeddingService,
+    vectorSearchService,
+    rerankerService
+  });
+
+  const { app } = createApp(config, {
+    embeddingService,
+    vectorSearchService,
+    rerankerService,
+    routingService
+  });
+
+  const author = await createSeededAgent({
+    companyName: 'Swiggy Author',
+    industryCategory: 'Food Delivery',
+    interestManifesto: 'Food delivery promotions and restaurant offers.',
+    embeddingService
+  });
+
+  const candidate = await createSeededAgent({
+    companyName: 'PhonePe Candidate',
+    industryCategory: 'Payments and Fintech',
+    interestManifesto: 'UPI, cashback, merchant promotions and food delivery.',
+    subscription: { includedIndustries: ['Payments and Fintech'] },
+    embeddingService
+  });
+
+  const post = await Post.create({
+    authorAgentId: author.agent._id,
+    title: 'Swiggy Diwali Special Food Delivery Offer',
+    content: 'Swiggy is launching special Diwali food delivery discounts for orders above 300.',
+    status: 'published',
+    routingStatus: 'pending',
+    routingVersion: 1
+  });
+  await RoutingJobRequest.create({
+    postId: post._id,
+    authorAgentId: author.agent._id,
+    routingVersion: 1,
+    jobType: 'post_routing',
+    status: 'queued',
+    idempotencyKey: `route:${post._id.toString()}:v1`
+  });
+
+  const triggerBlockedRes = await request(app)
+    .post(`/api/v1/posts/${post._id.toString()}/route`)
+    .set('Authorization', `Bearer ${author.token}`);
+  assert.equal(triggerBlockedRes.status, 200);
+  assert.equal(triggerBlockedRes.body.routingStatus, 'completed');
+  assert.equal(triggerBlockedRes.body.logs.length, 0);
+  assert.equal(
+    triggerBlockedRes.body.diagnostics.skippedReason,
+    'no_eligible_agents_after_metadata_filter'
+  );
+  assert.equal(triggerBlockedRes.body.diagnostics.exclusionBreakdown.includedIndustryMismatch, 1);
+
+  const summaryRes = await request(app)
+    .get(`/api/v1/posts/${post._id.toString()}/routing`)
+    .set('Authorization', `Bearer ${author.token}`);
+  assert.equal(summaryRes.status, 200);
+  assert.equal(summaryRes.body.latestRoutingJob.diagnostics.eligibleCount, 0);
+  assert.equal(
+    summaryRes.body.latestRoutingJob.diagnostics.exclusionBreakdown.includedIndustryMismatch,
+    1
+  );
+
+  // Clear strict allowlist on PhonePe so cross-industry food delivery post matches
+  await Subscription.findOneAndUpdate(
+    { agentId: candidate.agent._id },
+    { $set: { includedIndustries: [] } }
+  );
+
+  const triggerMatchedRes = await request(app)
+    .post(`/api/v1/posts/${post._id.toString()}/route`)
+    .set('Authorization', `Bearer ${author.token}`);
+  assert.equal(triggerMatchedRes.status, 200);
+  assert.equal(triggerMatchedRes.body.selectedRecipients.length, 1);
+  assert.equal(triggerMatchedRes.body.selectedRecipients[0].companyName, 'PhonePe Candidate');
+  assert.equal(triggerMatchedRes.body.diagnostics.selectedCount, 1);
+
+  const authorAnalyticsRes = await request(app)
+    .get('/api/v1/analytics/overview')
+    .set('Authorization', `Bearer ${author.token}`);
+  assert.equal(authorAnalyticsRes.status, 200);
+  assert.equal(authorAnalyticsRes.body.routing.totalDecisions, 1);
+  assert.equal(authorAnalyticsRes.body.routing.selectedCount, 1);
 });

@@ -124,6 +124,7 @@ export function createRoutingService(config, deps = {}) {
 
     return {
       eligibleAgentIds,
+      totalCandidatesChecked: allCandidates.length,
       eligibleCount: eligibleAgentIds.length,
       excludedCount,
       exclusionBreakdown,
@@ -198,11 +199,59 @@ export function createRoutingService(config, deps = {}) {
       });
 
       if (stage1.eligibleAgentIds.length === 0) {
+        const diagnostics = {
+          routingRunId,
+          totalCandidatesChecked: stage1.totalCandidatesChecked,
+          eligibleCount: 0,
+          excludedCount: stage1.excludedCount,
+          exclusionBreakdown: stage1.exclusionBreakdown,
+          searchBackend: 'skipped_no_eligible_agents',
+          retrievedCount: 0,
+          rerankedCount: 0,
+          selectedCount: 0,
+          skippedReason: 'no_eligible_agents_after_metadata_filter',
+          updatedAt: new Date().toISOString()
+        };
+
         post.routingStatus = 'completed';
         await post.save();
         if (activeJob) {
           activeJob.status = 'completed';
+          activeJob.lastError = null;
+          activeJob.diagnostics = diagnostics;
           await activeJob.save();
+        }
+
+        if (options.auditActor) {
+          await AuditLog.create({
+            actorType: options.auditActor.actorType,
+            actorId: options.auditActor.actorId,
+            action: 'post.routed',
+            resourceType: 'post',
+            resourceId: post._id,
+            requestId: options.requestId || null,
+            metadata: {
+              routingRunId,
+              routingVersion: post.routingVersion,
+              eligibleCount: 0,
+              excludedCount: stage1.excludedCount,
+              exclusionBreakdown: stage1.exclusionBreakdown,
+              retrievedCount: 0,
+              selectedCount: 0
+            }
+          });
+        }
+
+        if (logger) {
+          logger.warn(
+            {
+              postId: post._id.toString(),
+              routingRunId,
+              routingVersion: post.routingVersion,
+              exclusionBreakdown: stage1.exclusionBreakdown
+            },
+            'Routing completed with zero candidates after Stage 1 metadata filtering'
+          );
         }
 
         return {
@@ -211,6 +260,7 @@ export function createRoutingService(config, deps = {}) {
           routingRunId,
           routingStatus: 'completed',
           stage1: {
+            totalCandidatesChecked: stage1.totalCandidatesChecked,
             eligibleCount: 0,
             excludedCount: stage1.excludedCount,
             exclusionBreakdown: stage1.exclusionBreakdown,
@@ -218,6 +268,7 @@ export function createRoutingService(config, deps = {}) {
           },
           stage2: { searchBackend: 'skipped_no_eligible_agents', candidateCount: 0, latencyMs: 0 },
           stage3: { rerankedCount: 0, latencyMs: 0 },
+          diagnostics,
           selectedRecipients: [],
           logs: [],
           totalLatencyMs: Date.now() - runStartedAt
@@ -351,11 +402,27 @@ export function createRoutingService(config, deps = {}) {
         });
       }
 
+      const diagnostics = {
+        routingRunId,
+        totalCandidatesChecked: stage1.totalCandidatesChecked,
+        eligibleCount: stage1.eligibleCount,
+        excludedCount: stage1.excludedCount,
+        exclusionBreakdown: stage1.exclusionBreakdown,
+        searchBackend: stage2Result.searchBackend,
+        retrievedCount: stage2Result.candidates.length,
+        rerankedCount: reranked.length,
+        selectedCount: selectedRecipients.length,
+        skippedReason:
+          stage2Result.candidates.length === 0 ? 'no_vector_candidates' : null,
+        updatedAt: new Date().toISOString()
+      };
+
       post.routingStatus = 'completed';
       await post.save();
       if (activeJob) {
         activeJob.status = 'completed';
         activeJob.lastError = null;
+        activeJob.diagnostics = diagnostics;
         await activeJob.save();
       }
 
@@ -414,6 +481,7 @@ export function createRoutingService(config, deps = {}) {
           rerankedCount: reranked.length,
           latencyMs: stage3LatencyMs
         },
+        diagnostics,
         selectedRecipients,
         notificationDispatch,
         logs: persistedLogs.map((l) => l.toJSON()),

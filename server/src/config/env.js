@@ -24,7 +24,7 @@ export const LLM_PROVIDERS = Object.freeze([
 
 const DEFAULT_LLM_MODELS = Object.freeze({
   openai: 'gpt-4o-mini',
-  gemini: 'gemini-2.0-flash',
+  gemini: 'gemini-3.1-flash-lite',
   anthropic: 'claude-3-5-haiku-latest',
   openai_compatible: 'gpt-4o-mini'
 });
@@ -39,7 +39,7 @@ const DEFAULT_EMBEDDING_MODELS = Object.freeze({
 const DEFAULT_RERANKER_MODELS = Object.freeze({
   local_reranker: 'local-cross-scorer-v1',
   openai: 'gpt-4o-mini',
-  gemini: 'gemini-2.0-flash',
+  gemini: 'gemini-3.1-flash-lite',
   cohere: 'rerank-v3.5',
   openai_compatible: 'gpt-4o-mini'
 });

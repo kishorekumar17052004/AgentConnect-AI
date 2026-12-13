@@ -222,6 +222,23 @@ function trimTrailingSlash(url) {
   return String(url || '').replace(/\/+$/, '');
 }
 
+async function mapWithConcurrency(items, concurrency, mapper) {
+  const results = new Array(items.length);
+  let nextIndex = 0;
+  const workerCount = Math.max(1, Math.min(concurrency, items.length));
+
+  async function runWorker() {
+    while (nextIndex < items.length) {
+      const current = nextIndex;
+      nextIndex += 1;
+      results[current] = await mapper(items[current], current);
+    }
+  }
+
+  await Promise.all(Array.from({ length: workerCount }, () => runWorker()));
+  return results;
+}
+
 export function createRerankerService(config, deps = {}) {
   const fetchImpl = deps.fetchImpl || globalThis.fetch;
   const sleepImpl =
@@ -493,8 +510,10 @@ export function createRerankerService(config, deps = {}) {
           'Prompt injection marker detected in post evaluated by LLM reranker; isolating as untrusted JSON'
         );
       }
-      scoredPairs = await Promise.all(
-        candidates.map((candidate) => scoreCandidateWithLlm(post, candidate))
+      scoredPairs = await mapWithConcurrency(
+        candidates,
+        2,
+        (candidate) => scoreCandidateWithLlm(post, candidate)
       );
     }
 

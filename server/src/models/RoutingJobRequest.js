@@ -48,6 +48,10 @@ const routingJobRequestSchema = new mongoose.Schema(
     lastError: {
       type: String,
       default: null
+    },
+    diagnostics: {
+      type: mongoose.Schema.Types.Mixed,
+      default: null
     }
   },
   {

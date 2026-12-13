@@ -460,9 +460,27 @@ export function PostDetailPage() {
               </div>
 
               {routingSummary.logs.length === 0 ? (
-                <p className="mt-3 text-xs text-forest-muted">
-                  No candidate routing decisions recorded yet for this post.
-                </p>
+                routingSummary.latestRoutingJob?.diagnostics?.eligibleCount === 0 ? (
+                  <div className="mt-3 rounded-sm border border-coral/50 bg-coral-tint/30 p-3 text-xs text-forest">
+                    <p className="font-semibold">
+                      Zero eligible candidates passed Stage 1 Metadata Filtering (
+                      {routingSummary.latestRoutingJob.diagnostics.excludedCount ?? 0} excluded).
+                    </p>
+                    <p className="mt-1 font-mono text-[11px] text-forest-muted">
+                      Breakdown:{' '}
+                      {Object.entries(
+                        routingSummary.latestRoutingJob.diagnostics.exclusionBreakdown || {}
+                      )
+                        .filter(([, count]) => count > 0)
+                        .map(([reason, count]) => `${reason}: ${count}`)
+                        .join(', ') || 'none'}
+                    </p>
+                  </div>
+                ) : (
+                  <p className="mt-3 text-xs text-forest-muted">
+                    No candidate routing decisions recorded yet for this post.
+                  </p>
+                )
               ) : (
                 <div className="mt-3 overflow-x-auto">
                   <table className="w-full text-left text-xs">
