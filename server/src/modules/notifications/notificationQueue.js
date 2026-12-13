@@ -1,16 +1,18 @@
-import IORedis from 'ioredis';
 import { Queue, Worker, UnrecoverableError } from 'bullmq';
+import { AppError } from '../../shared/errors.js';
+import { createTrackedRedisConnection, maskRedisUrl } from './redisManager.js';
 
 export const NOTIFICATION_QUEUE_NAME = 'notification-delivery';
 
-export function createRedisConnection(redisUrl) {
-  return new IORedis(redisUrl, {
-    maxRetriesPerRequest: null,
-    enableReadyCheck: false
-  });
+export function createRedisConnection(redisUrl, options = {}) {
+  return createTrackedRedisConnection(redisUrl, options).client;
 }
 
-function createInMemoryNotificationQueue(defaultJobOptions, logger = null) {
+function createInMemoryNotificationQueue(
+  defaultJobOptions,
+  logger = null,
+  { redisConfigured = false, fallbackReason = 'redis_disabled_in_env', concurrency = 5 } = {}
+) {
   let processor = null;
   let failureListener = null;
   const knownJobIds = new Set();
@@ -68,9 +70,34 @@ function createInMemoryNotificationQueue(defaultJobOptions, logger = null) {
         }
       };
     },
+    async verifyConnection() {
+      return {
+        connected: false,
+        status: 'in_memory_fallback',
+        target: null,
+        error: null
+      };
+    },
+    async getHealth() {
+      return {
+        backend: 'in_memory',
+        status: 'in_memory_fallback',
+        redisConfigured,
+        redisConnected: false,
+        fallbackReason,
+        workerActive: Boolean(processor),
+        concurrency,
+        pendingJobs: pendingPromises.size,
+        defaultJobOptions: {
+          attempts: defaultJobOptions.attempts,
+          backoff: defaultJobOptions.backoff
+        }
+      };
+    },
     async enqueue(name, data, opts = {}) {
       const mergedOpts = { ...defaultJobOptions, ...opts };
-      const jobId = mergedOpts.jobId || `${name}-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+      const jobId =
+        mergedOpts.jobId || `${name}-${Date.now()}-${Math.random().toString(16).slice(2)}`;
       if (knownJobIds.has(jobId)) {
         return { id: jobId, deduplicated: true };
       }
@@ -79,11 +106,13 @@ function createInMemoryNotificationQueue(defaultJobOptions, logger = null) {
       const jobSpec = { name, data, jobId, opts: mergedOpts };
       if (processor) {
         track(
-          Promise.resolve().then(() => runJobWithRetries(jobSpec)).catch((err) => {
-            if (logger) {
-              logger.error({ err, jobId }, 'In-memory notification job crashed');
-            }
-          })
+          Promise.resolve()
+            .then(() => runJobWithRetries(jobSpec))
+            .catch((err) => {
+              if (logger) {
+                logger.error({ err, jobId }, 'In-memory notification job crashed');
+              }
+            })
         );
       }
       return { id: jobId, deduplicated: false };
@@ -103,12 +132,15 @@ function createInMemoryNotificationQueue(defaultJobOptions, logger = null) {
 
 /**
  * Create a BullMQ + Redis notification queue (when USE_REDIS_QUEUE=true and REDIS_URL is set)
- * or an in-memory BullMQ-compatible queue for single-process / Redis-free test runs.
+ * or an explicit non-production in-memory queue when USE_REDIS_QUEUE=false.
  */
 export function createNotificationQueue(config, deps = {}) {
   const logger = deps.logger || null;
+  const QueueClass = deps.QueueClass || Queue;
+  const WorkerClass = deps.WorkerClass || Worker;
   const maxRetries = config.webhookMaxRetries ?? 3;
   const baseDelayMs = config.webhookRetryBaseDelayMs ?? 500;
+  const concurrency = config.notificationQueueConcurrency ?? 5;
 
   const defaultJobOptions = {
     attempts: maxRetries + 1,
@@ -121,72 +153,239 @@ export function createNotificationQueue(config, deps = {}) {
   };
 
   if (!config.useRedisQueue || !config.redisUrl) {
-    return createInMemoryNotificationQueue(defaultJobOptions, logger);
+    if (config.nodeEnv === 'production') {
+      throw new AppError(
+        'REDIS_URL and USE_REDIS_QUEUE=true are required in production (in-memory queue fallback is disabled)',
+        500,
+        'REDIS_REQUIRED_IN_PRODUCTION'
+      );
+    }
+    return createInMemoryNotificationQueue(defaultJobOptions, logger, {
+      redisConfigured: Boolean(config.redisUrl),
+      fallbackReason: config.queueDevFallback ? 'explicit_dev_fallback' : 'redis_disabled_in_env',
+      concurrency
+    });
   }
 
-  const queueConnection = deps.redisConnection || createRedisConnection(config.redisUrl);
-  const queue = new Queue(NOTIFICATION_QUEUE_NAME, {
-    connection: queueConnection,
-    defaultJobOptions
-  });
+  const trackedQueueConn = deps.redisConnection
+    ? {
+        client: deps.redisConnection,
+        getState: () => ({
+          status: deps.redisConnection.status === 'ready' ? 'connected' : 'degraded',
+          connected: deps.redisConnection.status === 'ready',
+          target: maskRedisUrl(config.redisUrl),
+          lastError: null
+        }),
+        verifyConnection:
+          deps.verifyConnection ||
+          (async () => {
+            try {
+              const pong = await deps.redisConnection.ping();
+              return { connected: pong === 'PONG', status: pong === 'PONG' ? 'connected' : 'degraded', error: null };
+            } catch (err) {
+              return { connected: false, status: 'degraded', error: err.message };
+            }
+          })
+      }
+    : createTrackedRedisConnection(config.redisUrl, {
+        logger,
+        name: 'notification-queue',
+        maxRetriesPerRequest: null,
+        enableReadyCheck: false
+      });
+
+  const queue =
+    deps.queue ||
+    new QueueClass(NOTIFICATION_QUEUE_NAME, {
+      connection: trackedQueueConn.client,
+      defaultJobOptions
+    });
 
   let worker = null;
-  let workerConnection = null;
+  let trackedWorkerConn = null;
   let failureListener = null;
 
   return {
     backend: 'bullmq_redis',
     queue,
+    redisClient: trackedQueueConn.client,
     getDefaultJobOptions: () => defaultJobOptions,
     onJobFailed(listener) {
       failureListener = listener;
     },
-    startWorker(handler) {
-      workerConnection = createRedisConnection(config.redisUrl);
-      worker = new Worker(
-        NOTIFICATION_QUEUE_NAME,
-        async (job) => {
-          try {
-            return await handler(job);
-          } catch (err) {
-            if (err?.unrecoverable) {
-              throw new UnrecoverableError(err.message);
-            }
-            throw err;
-          }
-        },
-        {
-          connection: workerConnection,
-          concurrency: 5
-        }
-      );
+    async verifyConnection(timeoutMs = 3000) {
+      return trackedQueueConn.verifyConnection(timeoutMs);
+    },
+    async getHealth({ liveCheck = false } = {}) {
+      let connState = trackedQueueConn.getState();
+      if (liveCheck) {
+        const verified = await trackedQueueConn.verifyConnection(2000);
+        connState = {
+          ...connState,
+          connected: verified.connected,
+          status: verified.status,
+          lastError: verified.error
+        };
+      }
 
-      worker.on('failed', async (job, err) => {
-        const maxAttempts = job?.opts?.attempts || 1;
-        const exhausted =
-          err instanceof UnrecoverableError ||
-          err?.unrecoverable === true ||
-          (job && job.attemptsMade >= maxAttempts);
-        if (exhausted && failureListener) {
-          await failureListener(job, err);
+      let counts = null;
+      if (connState.connected && typeof queue.getJobCounts === 'function') {
+        try {
+          counts = await queue.getJobCounts('waiting', 'active', 'delayed', 'failed', 'completed');
+        } catch {
+          counts = null;
         }
-      });
+      }
+
+      return {
+        backend: 'bullmq_redis',
+        status: connState.connected ? 'connected' : 'degraded',
+        redisConfigured: true,
+        redisConnected: Boolean(connState.connected),
+        target: connState.target || maskRedisUrl(config.redisUrl),
+        lastError: connState.lastError || null,
+        workerActive: Boolean(worker),
+        concurrency,
+        counts,
+        defaultJobOptions: {
+          attempts: defaultJobOptions.attempts,
+          backoff: defaultJobOptions.backoff
+        }
+      };
+    },
+    startWorker(handler) {
+      trackedWorkerConn = deps.workerConnection
+        ? { client: deps.workerConnection }
+        : createTrackedRedisConnection(config.redisUrl, {
+            logger,
+            name: 'notification-worker',
+            maxRetriesPerRequest: null,
+            enableReadyCheck: false
+          });
+
+      worker =
+        deps.worker ||
+        new WorkerClass(
+          NOTIFICATION_QUEUE_NAME,
+          async (job) => {
+            try {
+              return await handler(job);
+            } catch (err) {
+              if (err?.unrecoverable) {
+                throw new UnrecoverableError(err.message);
+              }
+              throw err;
+            }
+          },
+          {
+            connection: trackedWorkerConn.client,
+            concurrency
+          }
+        );
+
+      if (typeof worker.on === 'function') {
+        worker.on('completed', (job) => {
+          if (logger) {
+            logger.debug(
+              { queue: NOTIFICATION_QUEUE_NAME, jobId: job?.id, notificationId: job?.data?.notificationId },
+              'Notification job completed'
+            );
+          }
+        });
+
+        worker.on('error', (err) => {
+          if (logger) {
+            logger.error(
+              { queue: NOTIFICATION_QUEUE_NAME, error: err?.message },
+              'BullMQ notification worker error'
+            );
+          }
+        });
+
+        worker.on('failed', async (job, err) => {
+          const maxAttempts = job?.opts?.attempts || 1;
+          const exhausted =
+            err instanceof UnrecoverableError ||
+            err?.unrecoverable === true ||
+            (job && job.attemptsMade >= maxAttempts);
+          if (logger) {
+            logger.warn(
+              {
+                queue: NOTIFICATION_QUEUE_NAME,
+                jobId: job?.id,
+                attemptsMade: job?.attemptsMade,
+                maxAttempts,
+                exhausted,
+                error: err?.message
+              },
+              exhausted ? 'Notification job exhausted retries' : 'Notification job failed; will retry'
+            );
+          }
+          if (exhausted && failureListener) {
+            await failureListener(job, err);
+          }
+        });
+      }
 
       return worker;
     },
     async enqueue(name, data, opts = {}) {
       const mergedOpts = { ...defaultJobOptions, ...opts };
-      const job = await queue.add(name, data, mergedOpts);
-      return { id: job.id, deduplicated: false };
+      const health = await trackedQueueConn.verifyConnection(2500);
+      if (!health.connected) {
+        throw new AppError(
+          `Notification queue unavailable: ${health.error || 'Redis disconnected'}`,
+          503,
+          'QUEUE_UNAVAILABLE'
+        );
+      }
+
+      if (mergedOpts.jobId && typeof queue.getJob === 'function') {
+        const existing = await queue.getJob(mergedOpts.jobId);
+        if (existing) {
+          const existingState =
+            typeof existing.getState === 'function' ? await existing.getState() : 'unknown';
+          if (existingState !== 'failed') {
+            if (logger) {
+              logger.info(
+                { queue: NOTIFICATION_QUEUE_NAME, jobId: mergedOpts.jobId, existingState },
+                'Deduplicated notification queue job'
+              );
+            }
+            return { id: existing.id, deduplicated: true };
+          }
+        }
+      }
+
+      try {
+        const job = await queue.add(name, data, mergedOpts);
+        return { id: job.id, deduplicated: false };
+      } catch (err) {
+        if (logger) {
+          logger.error(
+            { queue: NOTIFICATION_QUEUE_NAME, jobId: mergedOpts.jobId, error: err?.message },
+            'Failed to enqueue notification job in Redis'
+          );
+        }
+        throw new AppError(
+          `Notification queue enqueue failed: ${err?.message || 'Redis error'}`,
+          503,
+          'QUEUE_UNAVAILABLE'
+        );
+      }
     },
     async drain() {
       // BullMQ runs asynchronously in Redis workers
     },
     async close() {
-      if (worker) await worker.close();
-      await queue.close();
-      if (workerConnection) await workerConnection.quit();
-      if (!deps.redisConnection) await queueConnection.quit();
+      if (worker && typeof worker.close === 'function') await worker.close();
+      if (typeof queue.close === 'function') await queue.close();
+      if (trackedWorkerConn && !deps.workerConnection && typeof trackedWorkerConn.client.quit === 'function') {
+        await trackedWorkerConn.client.quit().catch(() => {});
+      }
+      if (!deps.redisConnection && typeof trackedQueueConn.client.quit === 'function') {
+        await trackedQueueConn.client.quit().catch(() => {});
+      }
     }
   };
 }

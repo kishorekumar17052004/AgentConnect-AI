@@ -40,7 +40,7 @@ const platformSettingsSchema = new mongoose.Schema(
     },
     strictPromptInjectionBlock: {
       type: Boolean,
-      default: false
+      default: true
     },
     updatedByUserId: {
       type: mongoose.Schema.Types.ObjectId,

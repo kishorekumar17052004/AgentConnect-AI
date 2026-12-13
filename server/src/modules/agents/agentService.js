@@ -73,7 +73,26 @@ function appendVerificationHistory(
 
 export function createAgentService(config, deps = {}) {
   const embeddingService = deps.embeddingService || null;
+  const settingsService = deps.settingsService || null;
   const requireHttpsWebhook = config.nodeEnv === 'production';
+
+  async function moderateAgentProfile(title, content) {
+    const effective = settingsService ? await settingsService.getEffectiveSettings() : null;
+    const mode =
+      effective?.trustAndSafety?.contentModerationMode ||
+      config.contentModerationMode ||
+      'standard';
+    const strictPromptInjectionBlock =
+      effective?.trustAndSafety?.strictPromptInjectionBlock ??
+      config.strictPromptInjectionBlock ??
+      true;
+    return evaluateContentModeration({
+      title,
+      content,
+      mode,
+      strictPromptInjectionBlock
+    });
+  }
 
   function assertSafeWebhookUrl(webhookUrl) {
     if (!webhookUrl) return null;
@@ -87,11 +106,10 @@ export function createAgentService(config, deps = {}) {
   }
 
   async function registerAgent(payload, user, requestId) {
-    const modCheck = evaluateContentModeration({
-      title: payload.companyName,
-      content: `${payload.description}\n${payload.interestManifesto}`,
-      mode: config.contentModerationMode || 'standard'
-    });
+    const modCheck = await moderateAgentProfile(
+      payload.companyName,
+      `${payload.description}\n${payload.interestManifesto}`
+    );
     if (modCheck.shouldBlockPublish) {
       throw new AppError(
         `Agent profile rejected by safety moderation (${modCheck.moderationFlags.join(', ')})`,
@@ -264,13 +282,12 @@ export function createAgentService(config, deps = {}) {
       updates.interestManifesto !== undefined ||
       updates.companyName !== undefined
     ) {
-      const modCheck = evaluateContentModeration({
-        title: updates.companyName ?? agent.companyName,
-        content: `${updates.description ?? agent.description}\n${
+      const modCheck = await moderateAgentProfile(
+        updates.companyName ?? agent.companyName,
+        `${updates.description ?? agent.description}\n${
           updates.interestManifesto ?? agent.interestManifesto
-        }`,
-        mode: config.contentModerationMode || 'standard'
-      });
+        }`
+      );
       if (modCheck.shouldBlockPublish) {
         throw new AppError(
           `Agent profile update rejected by safety moderation (${modCheck.moderationFlags.join(', ')})`,

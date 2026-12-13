@@ -109,6 +109,14 @@ const envSchema = z.object({
   DEFAULT_POST_EXPIRY_HOURS: z.coerce.number().int().min(1).max(8760).default(168),
   MIN_AGENT_TRUST_SCORE: z.coerce.number().min(0).max(1).default(0.2),
   CONTENT_MODERATION_MODE: z.enum(['permissive', 'standard', 'strict']).default('standard'),
+  STRICT_PROMPT_INJECTION_BLOCK: z
+    .union([z.boolean(), z.string()])
+    .optional()
+    .default(true)
+    .transform((val) => {
+      if (typeof val === 'boolean') return val;
+      return val.trim().toLowerCase() !== 'false';
+    }),
   EMBEDDING_PROVIDER: z.enum(EMBEDDING_PROVIDERS).default('openai'),
   EMBEDDING_API_KEY: z.string().trim().optional().default(''),
   EMBEDDING_MODEL: z.string().trim().optional().default(''),
@@ -164,6 +172,11 @@ const envSchema = z.object({
       'REDIS_URL must start with redis:// or rediss://'
     ),
   USE_REDIS_QUEUE: z.union([z.boolean(), z.string()]).optional(),
+  QUEUE_DEV_FALLBACK: booleanFromEnv,
+  ROUTING_QUEUE_CONCURRENCY: z.coerce.number().int().min(1).max(50).default(3),
+  ROUTING_QUEUE_MAX_RETRIES: z.coerce.number().int().min(0).max(10).default(2),
+  ROUTING_QUEUE_RETRY_BASE_DELAY_MS: z.coerce.number().int().min(10).max(60000).default(500),
+  NOTIFICATION_QUEUE_CONCURRENCY: z.coerce.number().int().min(1).max(50).default(5),
   WEBHOOK_TIMEOUT_MS: z.coerce.number().int().min(100).max(60000).default(5000),
   WEBHOOK_MAX_RETRIES: z.coerce.number().int().min(0).max(10).default(3),
   WEBHOOK_RETRY_BASE_DELAY_MS: z.coerce.number().int().min(10).max(60000).default(500),
@@ -230,6 +243,12 @@ export function loadConfig(envSource = process.env) {
         ? parsed.data.USE_REDIS_QUEUE
         : parsed.data.USE_REDIS_QUEUE.trim().toLowerCase() === 'true'
       : Boolean(redisUrl);
+
+  if (parsed.data.NODE_ENV === 'production' && (!useRedisQueue || !redisUrl)) {
+    throw new Error(
+      'Invalid environment configuration: REDIS_URL and USE_REDIS_QUEUE=true are required in production (in-memory queue fallback is forbidden in production)'
+    );
+  }
   const webhookEncryptionKey =
     parsed.data.WEBHOOK_SECRET_ENCRYPTION_KEY || parsed.data.AGENT_KEY_PEPPER;
   const llmProvider = parsed.data.LLM_PROVIDER;
@@ -260,6 +279,7 @@ export function loadConfig(envSource = process.env) {
     defaultPostExpiryHours: parsed.data.DEFAULT_POST_EXPIRY_HOURS,
     minAgentTrustScore: parsed.data.MIN_AGENT_TRUST_SCORE,
     contentModerationMode: parsed.data.CONTENT_MODERATION_MODE,
+    strictPromptInjectionBlock: parsed.data.STRICT_PROMPT_INJECTION_BLOCK,
     embeddingProvider,
     embeddingApiKey: parsed.data.EMBEDDING_API_KEY,
     embeddingModel,
@@ -287,6 +307,11 @@ export function loadConfig(envSource = process.env) {
     rerankerRetrievalWeight: parsed.data.RERANKER_RETRIEVAL_WEIGHT,
     redisUrl,
     useRedisQueue,
+    queueDevFallback: parsed.data.QUEUE_DEV_FALLBACK,
+    routingQueueConcurrency: parsed.data.ROUTING_QUEUE_CONCURRENCY,
+    routingQueueMaxRetries: parsed.data.ROUTING_QUEUE_MAX_RETRIES,
+    routingQueueRetryBaseDelayMs: parsed.data.ROUTING_QUEUE_RETRY_BASE_DELAY_MS,
+    notificationQueueConcurrency: parsed.data.NOTIFICATION_QUEUE_CONCURRENCY,
     webhookTimeoutMs: parsed.data.WEBHOOK_TIMEOUT_MS,
     webhookMaxRetries: parsed.data.WEBHOOK_MAX_RETRIES,
     webhookRetryBaseDelayMs: parsed.data.WEBHOOK_RETRY_BASE_DELAY_MS,

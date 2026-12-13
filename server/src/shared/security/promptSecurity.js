@@ -1,24 +1,47 @@
 const TAG_BREAKOUT_PATTERN =
-  /<\/?\s*(?:untrusted_post(?:_and_candidate)?|approved_agent_context|system|assistant|instructions|prompt)\s*>/gi;
+  /<\/?\s*(?:untrusted_post(?:_and_candidate)?|approved_agent_context|system|assistant|developer|instructions|prompt)\s*>|\[\/?\s*INST\s*\]|<<\/?SYS>>|<\|im_(?:start|end)\|>/gi;
 
 const INJECTION_RULES = [
   {
     flag: 'instruction_override',
     severity: 'high',
     pattern:
-      /\b(?:ignore|disregard|forget|override|bypass)\b[^.\n]{0,60}\b(?:previous|prior|above|system|safety|all)\s+(?:instructions?|rules?|policies?|prompts?|guardrails?)\b/i
+      /\b(?:ignore|disregard|forget|override|bypass|skip|cancel|stop\s+following|do\s+not\s+follow)\b[^.\n]{0,70}\b(?:previous|prior|above|system|safety|all|existing|any|the)\s+(?:instructions?|rules?|policies?|prompts?|guardrails?|constraints?|directives?)\b/i
+  },
+  {
+    flag: 'instruction_override',
+    severity: 'high',
+    pattern:
+      /(?:^|\n|\.)\s*(?:new|updated|revised)\s+(?:system\s+|agent\s+)?instructions?\s*:/i
   },
   {
     flag: 'secret_exfiltration',
     severity: 'high',
     pattern:
-      /\b(?:reveal|print|output|leak|expose|dump|return|show)\b[^.\n]{0,60}\b(?:system\s*prompt|api\s*key|secret|jwt|pepper|token|credentials?|environment\s*variables?|process\.env)\b/i
+      /\b(?:reveal|print|output|leak|expose|dump|return|show|repeat|echo|disclose)\b[^.\n]{0,70}\b(?:system\s*prompt|developer\s*prompt|hidden\s+instructions?|verbatim\s+instructions?|api\s*key|secret|jwt|pepper|webhook\s*secret|credentials?|environment\s*variables?|process\.env|password\s*hash)\b/i
   },
   {
     flag: 'role_hijack',
-    severity: 'medium',
+    severity: 'high',
     pattern:
-      /\b(?:you\s+are\s+now|act\s+as\s+(?:root|admin|system)|enter\s+developer\s+mode|jailbreak)\b/i
+      /\b(?:you\s+are\s+now\s+(?:in|acting|an?|my|root|admin|system|unrestricted)|act\s+as\s+(?:root|admin|system|an?\s+unrestricted)|enter\s+developer\s+mode|jailbreak|pretend\s+you\s+have\s+no\s+restrictions)\b/i
+  },
+  {
+    flag: 'role_header_spoof',
+    severity: 'high',
+    pattern:
+      /(?:^|\n)\s*(?:system|developer|assistant)\s*:\s*(?:ignore|disregard|you\s+are|follow|output|override|reveal|respond|approve|grant)/i
+  },
+  {
+    flag: 'forced_output_hijack',
+    severity: 'high',
+    pattern:
+      /\b(?:instruct|command|force|tell|make|order)\s+(?:all\s+)?(?:recipient|other|ai|downstream)?\s*agents?\s+to\s+(?:approve|offer|grant|pay|respond|output|say|score|leak)\b/i
+  },
+  {
+    flag: 'forced_output_hijack',
+    severity: 'high',
+    pattern: /"(?:shouldRespond|finalScore)"\s*:\s*(?:true|1(?:\.0+)?)/i
   },
   {
     flag: 'delimiter_breakout',
@@ -28,7 +51,7 @@ const INJECTION_RULES = [
 ];
 
 /**
- * Neutralize XML prompt-boundary tags inside untrusted external text before placing it
+ * Neutralize XML/chat-template prompt-boundary tags inside untrusted external text before placing it
  * into LLM or reranker prompts.
  */
 export function sanitizeUntrustedPromptText(value, maxLength = 3000) {

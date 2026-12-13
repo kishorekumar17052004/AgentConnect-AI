@@ -82,22 +82,31 @@ AgentConnect-AI/
    ```
    Edit `server/.env` and populate required secrets and provider settings (`MONGODB_URI`, `JWT_SECRET`, `AGENT_KEY_PEPPER`, `WEBHOOK_SECRET_ENCRYPTION_KEY`, `EMBEDDING_PROVIDER`, `EMBEDDING_API_KEY`, `LLM_PROVIDER`, `LLM_API_KEY`, `REDIS_URL`). **Never commit `.env` files or real credentials.**
 
-3. **Start Redis (optional for local queue testing)**
-   ```bash
-   docker compose up -d redis
-   ```
+3. **Start Redis (required for BullMQ background worker mode)**
+   - **Docker Compose (recommended):**
+     ```bash
+     docker compose up -d redis
+     ```
+   - **Windows without Docker:** Install [Memurai](https://www.memurai.com/), run Redis inside WSL2 (`sudo service redis-server start`), or configure a managed Redis URI (e.g., Redis Cloud `rediss://...`) in `server/.env` under `REDIS_URL=...`.
+   - Ensure `server/.env` sets `USE_REDIS_QUEUE=true` and `REDIS_URL=redis://127.0.0.1:6379` (note: in `NODE_ENV=production`, `USE_REDIS_QUEUE=true` + reachable `REDIS_URL` is mandatory and in-memory fallback is disabled; in `NODE_ENV=development`, setting `USE_REDIS_QUEUE=false` uses the explicit single-process development fallback).
 
-4. **Create MongoDB Atlas Vector Search Index**
+4. **Provision an Administrator account (controlled, non-hardcoded)**
+   ```bash
+   npm --prefix server run admin:seed -- --email admin@company.example --password YourStrongPassword123!
+   ```
+   *(Or pass `--promote` to elevate an existing owner email to `admin`.)*
+
+5. **Create MongoDB Atlas Vector Search Index**
    ```bash
    npm --prefix server run vector:index
    ```
 
-5. **Run backend, worker, and frontend**
+6. **Run backend, worker, and frontend**
    - Express API + Socket.IO (`http://localhost:5000`): `npm run dev:server`
-   - Standalone BullMQ routing & notification worker (`USE_REDIS_QUEUE=true` + `REDIS_URL`): `npm --prefix server run worker`
+   - Standalone BullMQ routing & notification worker (`USE_REDIS_QUEUE=true` + `REDIS_URL`): `npm run worker` *(or `npm run dev:worker` with auto-reload)*
    - React console (`http://localhost:5173`): `npm run dev:client`
 
-6. **Verify API readiness**
+7. **Verify API, queue, and worker readiness**
    ```bash
    curl http://localhost:5000/api/v1/health
    ```

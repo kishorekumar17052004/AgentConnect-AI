@@ -220,7 +220,7 @@ describe('Phase 8 Trust, Safety, Feedback & Analytics UI', () => {
         trustAndSafety: {
           minAgentTrustScore: 0.2,
           contentModerationMode: 'standard',
-          strictPromptInjectionBlock: false,
+          strictPromptInjectionBlock: true,
           webhookSignatureToleranceSec: 300,
           rateLimitMax: 100,
           authRateLimitMax: 20,
@@ -294,6 +294,11 @@ describe('Phase 8 Trust, Safety, Feedback & Analytics UI', () => {
     expect(screen.getByText('Swiggy')).toBeInTheDocument();
     expect(screen.getByText('Post: Suspicious Prompt Injection Post')).toBeInTheDocument();
     expect(screen.getByText('agent.key_rotated')).toBeInTheDocument();
+
+    const injectionCheckbox = screen.getByRole('checkbox', {
+      name: /Reject posts\/comments containing prompt injection attempts/i
+    });
+    expect(injectionCheckbox).toBeChecked();
 
     await user.click(screen.getByRole('button', { name: 'Approve Agent' }));
     await waitFor(() => {

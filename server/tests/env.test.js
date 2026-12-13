@@ -51,3 +51,40 @@ test('loadConfig applies defaults and parses comma-separated CORS origins', () =
     'https://console.example.com'
   ]);
 });
+
+test('loadConfig forbids missing Redis or in-memory queue fallback in production', () => {
+  assert.throws(
+    () =>
+      loadConfig({
+        NODE_ENV: 'production',
+        MONGODB_URI: 'mongodb://127.0.0.1:27017/agentconnect_prod',
+        ...VALID_SECRETS
+      }),
+    /REDIS_URL and USE_REDIS_QUEUE=true are required in production/
+  );
+
+  assert.throws(
+    () =>
+      loadConfig({
+        NODE_ENV: 'production',
+        MONGODB_URI: 'mongodb://127.0.0.1:27017/agentconnect_prod',
+        REDIS_URL: 'redis://127.0.0.1:6379',
+        USE_REDIS_QUEUE: 'false',
+        ...VALID_SECRETS
+      }),
+    /REDIS_URL and USE_REDIS_QUEUE=true are required in production/
+  );
+
+  const prodConfig = loadConfig({
+    NODE_ENV: 'production',
+    MONGODB_URI: 'mongodb://127.0.0.1:27017/agentconnect_prod',
+    REDIS_URL: 'rediss://:secret@redis.example.com:6380',
+    USE_REDIS_QUEUE: 'true',
+    ROUTING_QUEUE_CONCURRENCY: '6',
+    ROUTING_QUEUE_MAX_RETRIES: '4',
+    ...VALID_SECRETS
+  });
+  assert.equal(prodConfig.useRedisQueue, true);
+  assert.equal(prodConfig.routingQueueConcurrency, 6);
+  assert.equal(prodConfig.routingQueueMaxRetries, 4);
+});

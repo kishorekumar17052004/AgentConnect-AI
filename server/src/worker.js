@@ -6,11 +6,20 @@ import { createEmbeddingService } from './modules/embeddings/embeddingService.js
 import { createVectorSearchService } from './modules/embeddings/vectorSearchService.js';
 import { createRerankerService } from './modules/routing/rerankerService.js';
 import { createRoutingService } from './modules/routing/routingService.js';
-import { createRoutingQueue } from './modules/routing/routingQueue.js';
-import { createNotificationQueue } from './modules/notifications/notificationQueue.js';
+import { createRoutingQueue, ROUTING_QUEUE_NAME } from './modules/routing/routingQueue.js';
+import {
+  createNotificationQueue,
+  NOTIFICATION_QUEUE_NAME
+} from './modules/notifications/notificationQueue.js';
 import { createWebhookDeliveryService } from './modules/notifications/webhookDeliveryService.js';
 import { createNotificationService } from './modules/notifications/notificationService.js';
 import { createSettingsService } from './modules/trust/settingsService.js';
+import {
+  createTrackedRedisConnection,
+  maskRedisUrl,
+  publishSocketEvent,
+  startWorkerHeartbeat
+} from './modules/notifications/redisManager.js';
 
 async function startWorker() {
   const config = loadConfig(process.env);
@@ -24,11 +33,43 @@ async function startWorker() {
 
   await connectDatabase(config.mongodbUri, logger);
 
+  const routingQueue = createRoutingQueue(config, { logger });
   const notificationQueue = createNotificationQueue(config, { logger });
+
+  const [routingCheck, notificationCheck] = await Promise.all([
+    routingQueue.verifyConnection(4000),
+    notificationQueue.verifyConnection(4000)
+  ]);
+
+  if (!routingCheck.connected || !notificationCheck.connected) {
+    const reason = routingCheck.error || notificationCheck.error || 'Redis connection unreachable';
+    logger.error(
+      {
+        redisTarget: maskRedisUrl(config.redisUrl),
+        routingError: routingCheck.error,
+        notificationError: notificationCheck.error
+      },
+      'Worker startup aborted: Redis connection unavailable'
+    );
+    await routingQueue.close();
+    await notificationQueue.close();
+    await disconnectDatabase(logger);
+    throw new Error(`Redis connection failed (${reason}); cannot start BullMQ worker`);
+  }
+
+  const socketBridgePub = createTrackedRedisConnection(config.redisUrl, {
+    logger,
+    name: 'socket-event-publisher',
+    maxRetriesPerRequest: null,
+    enableReadyCheck: false
+  });
+  await socketBridgePub.verifyConnection(3000);
+
   const webhookDeliveryService = createWebhookDeliveryService(config);
   const notificationService = createNotificationService(config, {
     queue: notificationQueue,
     webhookDeliveryService,
+    socketEventPublisher: (payload) => publishSocketEvent(socketBridgePub.client, payload),
     logger
   });
 
@@ -45,7 +86,7 @@ async function startWorker() {
     settingsService
   });
 
-  const routingQueue = createRoutingQueue(config, { logger });
+  routingQueue.onJobFailed(routingService.handleRoutingJobFailure);
   routingQueue.startWorker(async (job) => {
     if (job?.data?.routingJobRequestId) {
       return routingService.processRoutingJob(job.data.routingJobRequestId);
@@ -53,19 +94,40 @@ async function startWorker() {
     return { skipped: true, reason: 'missing_routing_job_request_id' };
   });
 
+  const heartbeat = startWorkerHeartbeat(
+    socketBridgePub.client,
+    {
+      queues: [ROUTING_QUEUE_NAME, NOTIFICATION_QUEUE_NAME],
+      routingConcurrency: config.routingQueueConcurrency,
+      notificationConcurrency: config.notificationQueueConcurrency
+    },
+    logger
+  );
+
   logger.info(
     {
       routingQueueBackend: routingQueue.backend,
-      notificationQueueBackend: notificationQueue.backend
+      notificationQueueBackend: notificationQueue.backend,
+      redisConnected: true,
+      redisTarget: maskRedisUrl(config.redisUrl),
+      routingConcurrency: config.routingQueueConcurrency,
+      routingMaxRetries: config.routingQueueMaxRetries,
+      notificationConcurrency: config.notificationQueueConcurrency
     },
     'AgentConnect BullMQ routing & notification worker started'
   );
 
+  let shuttingDown = false;
   const shutdown = async (signal) => {
-    logger.info({ signal }, 'Shutting down BullMQ worker');
+    if (shuttingDown) return;
+    shuttingDown = true;
+    logger.info({ signal }, 'Graceful shutdown initiated for BullMQ worker');
+    await heartbeat.stop();
     await routingQueue.close();
     await notificationQueue.close();
+    await socketBridgePub.client.quit().catch(() => {});
     await disconnectDatabase(logger);
+    logger.info('BullMQ worker shutdown complete');
     process.exit(0);
   };
 

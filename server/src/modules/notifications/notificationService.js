@@ -17,7 +17,23 @@ export function createNotificationService(config, deps = {}) {
   const queue = deps.queue;
   const webhookDeliveryService = deps.webhookDeliveryService;
   const socketServer = deps.socketServer || null;
+  const socketEventPublisher = deps.socketEventPublisher || null;
   const logger = deps.logger || null;
+
+  async function emitRealtimeEvent(userId, event, data) {
+    if (!userId || !event) return;
+    const targetUserId = userId.toString();
+    if (socketServer) {
+      socketServer.emitToUser(targetUserId, event, data);
+    }
+    if (socketEventPublisher) {
+      await socketEventPublisher({ userId: targetUserId, event, data }).catch((err) => {
+        if (logger) {
+          logger.warn({ event, error: err?.message }, 'Failed to publish realtime socket event');
+        }
+      });
+    }
+  }
 
   async function recordImplicitFeedback(notification, eventType) {
     try {
@@ -67,9 +83,9 @@ export function createNotificationService(config, deps = {}) {
   }
 
   async function emitUnreadCount(ownerUserId) {
-    if (!socketServer || !ownerUserId) return;
+    if ((!socketServer && !socketEventPublisher) || !ownerUserId) return;
     const stats = await computeUnreadStats(ownerUserId, false);
-    socketServer.emitToUser(ownerUserId.toString(), 'notification:unread_count', stats);
+    await emitRealtimeEvent(ownerUserId, 'notification:unread_count', stats);
   }
 
   async function populateNotification(doc) {
@@ -98,10 +114,10 @@ export function createNotificationService(config, deps = {}) {
       await notification.save();
       await recordImplicitFeedback(notification, 'notification_delivered');
 
-      if (socketServer) {
+      if (socketServer || socketEventPublisher) {
         const serialized = await populateNotification(notification);
-        socketServer.emitToUser(
-          notification.recipientOwnerUserId.toString(),
+        await emitRealtimeEvent(
+          notification.recipientOwnerUserId,
           'notification:new',
           { notification: serialized }
         );
@@ -153,10 +169,10 @@ export function createNotificationService(config, deps = {}) {
           { $set: { status: 'resolved', resolvedAt: new Date() } }
         );
 
-        if (socketServer) {
+        if (socketServer || socketEventPublisher) {
           const serialized = await populateNotification(notification);
-          socketServer.emitToUser(
-            notification.recipientOwnerUserId.toString(),
+          await emitRealtimeEvent(
+            notification.recipientOwnerUserId,
             'notification:updated',
             { notification: serialized }
           );
@@ -225,10 +241,10 @@ export function createNotificationService(config, deps = {}) {
       );
     }
 
-    if (socketServer) {
+    if (socketServer || socketEventPublisher) {
       const serialized = await populateNotification(notification);
-      socketServer.emitToUser(
-        notification.recipientOwnerUserId.toString(),
+      await emitRealtimeEvent(
+        notification.recipientOwnerUserId,
         'notification:updated',
         { notification: serialized }
       );
@@ -311,21 +327,29 @@ export function createNotificationService(config, deps = {}) {
         createdCount += 1;
 
         if (queue) {
-          notification.status = 'queued';
-          notification.queuedAt = new Date();
-          await notification.save();
-
-          await queue.enqueue(
-            'deliver-notification',
-            {
-              notificationId: notification._id.toString(),
-              channel
-            },
-            {
-              jobId: `notif-${notification._id.toString()}`,
-              ...(channel === 'in_app' ? { attempts: 1 } : {})
-            }
-          );
+          try {
+            await queue.enqueue(
+              'deliver-notification',
+              {
+                notificationId: notification._id.toString(),
+                channel
+              },
+              {
+                jobId: `notif-${notification._id.toString()}`,
+                ...(channel === 'in_app' ? { attempts: 1 } : {})
+              }
+            );
+            notification.status = 'queued';
+            notification.queuedAt = new Date();
+            await notification.save();
+          } catch (enqueueErr) {
+            notification.status = 'failed';
+            notification.failedAt = new Date();
+            notification.lastError = enqueueErr?.message || 'Queue enqueue failed';
+            notification.lastErrorCode = enqueueErr?.code || 'QUEUE_UNAVAILABLE';
+            await notification.save();
+            throw enqueueErr;
+          }
         }
 
         notifications.push(notification.toJSON());

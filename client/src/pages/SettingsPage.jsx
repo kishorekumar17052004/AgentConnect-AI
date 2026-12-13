@@ -20,7 +20,7 @@ export function SettingsPage() {
     maxRecipientsPerPost: '5',
     minAgentTrustScore: '0.2',
     contentModerationMode: 'standard',
-    strictPromptInjectionBlock: false
+    strictPromptInjectionBlock: true
   });
   const [moderationQueue, setModerationQueue] = useState({ posts: [], comments: [] });
   const [pendingAgents, setPendingAgents] = useState([]);
@@ -63,7 +63,7 @@ export function SettingsPage() {
           maxRecipientsPerPost: String(s.routing?.maxRecipientsPerPost ?? 5),
           minAgentTrustScore: String(s.trustAndSafety?.minAgentTrustScore ?? 0.2),
           contentModerationMode: s.trustAndSafety?.contentModerationMode || 'standard',
-          strictPromptInjectionBlock: Boolean(s.trustAndSafety?.strictPromptInjectionBlock)
+          strictPromptInjectionBlock: s.trustAndSafety?.strictPromptInjectionBlock ?? true
         });
       }
       setAuditLogs(auditRes.items || []);

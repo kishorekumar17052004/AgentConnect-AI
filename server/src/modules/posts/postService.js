@@ -41,9 +41,14 @@ export function createPostService(config, deps = {}) {
 
   async function moderatePostText({ title, content, actorAgent, req }) {
     const effective = settingsService ? await settingsService.getEffectiveSettings() : null;
-    const mode = effective?.trustAndSafety?.contentModerationMode || config.contentModerationMode || 'standard';
+    const mode =
+      effective?.trustAndSafety?.contentModerationMode ||
+      config.contentModerationMode ||
+      'standard';
     const strictPromptInjectionBlock =
-      effective?.trustAndSafety?.strictPromptInjectionBlock ?? false;
+      effective?.trustAndSafety?.strictPromptInjectionBlock ??
+      config.strictPromptInjectionBlock ??
+      true;
 
     const moderation = evaluateContentModeration({
       title,
@@ -75,11 +80,15 @@ export function createPostService(config, deps = {}) {
         metadata: {
           authorAgentId: actorAgent._id.toString(),
           flags: moderation.moderationFlags,
-          severity: moderation.severity
+          severity: moderation.severity,
+          mode,
+          strictPromptInjectionBlock
         }
       });
       throw new AppError(
-        `Post content rejected by safety moderation (${moderation.moderationFlags.join(', ')})`,
+        moderation.promptInjectionDetected
+          ? `Post content rejected due to prompt injection or security policy violation (${moderation.moderationFlags.join(', ')})`
+          : `Post content rejected by safety moderation (${moderation.moderationFlags.join(', ')})`,
         422,
         'CONTENT_MODERATION_REJECTED',
         { flags: moderation.moderationFlags }

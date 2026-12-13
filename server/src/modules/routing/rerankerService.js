@@ -1,6 +1,16 @@
 import { z } from 'zod';
 import { AppError } from '../../shared/errors.js';
-import { sanitizeUntrustedPromptText } from '../../shared/security/promptSecurity.js';
+import {
+  detectPromptInjection,
+  sanitizeUntrustedPromptText
+} from '../../shared/security/promptSecurity.js';
+
+const RERANKER_SECRET_PATTERNS = [
+  /\b(AIza[0-9A-Za-z_-]{20,}|sk-[A-Za-z0-9_-]{8,}|agk_[a-f0-9]{8,}|whsec_[a-f0-9]{8,})\b/i,
+  /\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b/,
+  /mongodb(?:\+srv)?:\/\/[^/\s:@]+:[^/\s@]+@[^\s]+/i,
+  /\b(system\s*prompt|process\.env|jwt_secret|agent_key_pepper|reranker_api_key|<untrusted_post_and_candidate>)\b/i
+];
 
 const STOP_WORDS = new Set([
   'a', 'an', 'and', 'are', 'as', 'at', 'be', 'by', 'for', 'from', 'has', 'have',
@@ -195,6 +205,13 @@ function parseJsonResponse(rawText) {
       'Invalid reranker response: schema validation failed',
       validated.error.issues
     );
+  }
+  for (const pattern of RERANKER_SECRET_PATTERNS) {
+    if (pattern.test(validated.data.explanation)) {
+      throw new RerankerValidationError(
+        'Unsafe reranker explanation rejected due to confidential leakage markers'
+      );
+    }
   }
   return validated.data;
 }
@@ -469,6 +486,13 @@ export function createRerankerService(config, deps = {}) {
     } else if (provider === 'cohere') {
       scoredPairs = await scoreBatchWithCohere(post, candidates);
     } else {
+      const injScan = detectPromptInjection(`${post?.title || ''} ${post?.content || ''}`);
+      if (injScan.detected && logger) {
+        logger.warn(
+          { flags: injScan.flags },
+          'Prompt injection marker detected in post evaluated by LLM reranker; isolating as untrusted JSON'
+        );
+      }
       scoredPairs = await Promise.all(
         candidates.map((candidate) => scoreCandidateWithLlm(post, candidate))
       );

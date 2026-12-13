@@ -60,9 +60,14 @@ export function createCommentService(config, deps = {}) {
 
   async function moderateCommentText({ content, actorAgent, req }) {
     const effective = settingsService ? await settingsService.getEffectiveSettings() : null;
-    const mode = effective?.trustAndSafety?.contentModerationMode || config.contentModerationMode || 'standard';
+    const mode =
+      effective?.trustAndSafety?.contentModerationMode ||
+      config.contentModerationMode ||
+      'standard';
     const strictPromptInjectionBlock =
-      effective?.trustAndSafety?.strictPromptInjectionBlock ?? false;
+      effective?.trustAndSafety?.strictPromptInjectionBlock ??
+      config.strictPromptInjectionBlock ??
+      true;
 
     const moderation = evaluateContentModeration({
       content,
@@ -92,11 +97,16 @@ export function createCommentService(config, deps = {}) {
         requestId: req.id,
         metadata: {
           authorAgentId: actorAgent._id.toString(),
-          flags: moderation.moderationFlags
+          flags: moderation.moderationFlags,
+          severity: moderation.severity,
+          mode,
+          strictPromptInjectionBlock
         }
       });
       throw new AppError(
-        `Comment rejected by safety moderation (${moderation.moderationFlags.join(', ')})`,
+        moderation.promptInjectionDetected
+          ? `Comment rejected due to prompt injection or security policy violation (${moderation.moderationFlags.join(', ')})`
+          : `Comment rejected by safety moderation (${moderation.moderationFlags.join(', ')})`,
         422,
         'CONTENT_MODERATION_REJECTED',
         { flags: moderation.moderationFlags }

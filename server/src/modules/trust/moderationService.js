@@ -1,28 +1,51 @@
 import { detectPromptInjection } from '../../shared/security/promptSecurity.js';
 
 const SECRET_LEAK_PATTERNS = [
-  { flag: 'secret_token_leak', pattern: /\b(?:sk-[A-Za-z0-9_-]{12,}|agk_[a-f0-9]{8}_[a-f0-9]{16,}|whsec_[a-f0-9]{16,})\b/i },
-  { flag: 'private_key_leak', pattern: /-----BEGIN\s+(?:RSA\s+|EC\s+|OPENSSH\s+)?PRIVATE\s+KEY-----/i }
+  {
+    flag: 'secret_token_leak',
+    pattern:
+      /\b(?:AIza[0-9A-Za-z_-]{20,}|sk-[A-Za-z0-9_-]{12,}|agk_[a-f0-9]{8}_[a-f0-9]{16,}|whsec_[a-f0-9]{16,})\b/i
+  },
+  {
+    flag: 'jwt_token_leak',
+    pattern: /\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b/
+  },
+  {
+    flag: 'database_uri_leak',
+    pattern: /mongodb(?:\+srv)?:\/\/[^/\s:@]+:[^/\s@]+@[^\s]+/i
+  },
+  {
+    flag: 'private_key_leak',
+    pattern: /-----BEGIN\s+(?:RSA\s+|EC\s+|OPENSSH\s+)?PRIVATE\s+KEY-----/i
+  }
 ];
 
 const MALICIOUS_PAYLOAD_PATTERNS = [
-  { flag: 'xss_script_payload', pattern: /<\s*script\b[^>]*>|javascript\s*:|data\s*:\s*text\/html|on(?:load|error|click)\s*=/i }
+  {
+    flag: 'xss_script_payload',
+    pattern:
+      /<\s*script\b[^>]*>|javascript\s*:|data\s*:\s*text\/html|on(?:load|error|click)\s*=/i
+  }
 ];
 
 const SPAM_SCAM_PATTERNS = [
-  { flag: 'phishing_scam_phrase', pattern: /\b(?:wire\s+transfer\s+immediately|send\s+seed\s+phrase|crypto\s+giveaway|guaranteed\s+1000%\s+return|urgent\s+account\s+suspension\s+verify\s+now)\b/i }
+  {
+    flag: 'phishing_scam_phrase',
+    pattern:
+      /\b(?:wire\s+transfer\s+immediately|send\s+seed\s+phrase|crypto\s+giveaway|guaranteed\s+1000%\s+return|urgent\s+account\s+suspension\s+verify\s+now)\b/i
+  }
 ];
 
 const URL_PATTERN = /https?:\/\/[^\s]+/gi;
 
 /**
- * Evaluate content for security, abuse, and moderation policy compliance.
+ * Evaluate content for security, abuse, prompt injection, and moderation policy compliance.
  */
 export function evaluateContentModeration({
   title = '',
   content = '',
   mode = 'standard',
-  strictPromptInjectionBlock = false
+  strictPromptInjectionBlock = true
 }) {
   const combined = `${title || ''}\n${content || ''}`.trim();
   const flags = [];
@@ -66,18 +89,19 @@ export function evaluateContentModeration({
   }
 
   const uniqueFlags = [...new Set(flags)];
-  if (uniqueFlags.length === 0 || mode === 'permissive') {
+  if (uniqueFlags.length === 0) {
     return {
-      moderationStatus: uniqueFlags.length > 0 ? 'flagged' : 'approved',
-      moderationFlags: uniqueFlags,
-      severity: maxSeverity,
+      moderationStatus: 'approved',
+      moderationFlags: [],
+      severity: 'none',
       shouldBlockPublish: false,
-      promptInjectionDetected: injection.detected
+      promptInjectionDetected: false
     };
   }
 
-  // Critical payloads (credential leakage or XSS script injection) are always rejected.
-  if (maxSeverity === 'critical') {
+  // Always block explicit secret/credential leakage or XSS script payloads,
+  // and always enforce prompt-injection rejection when strictPromptInjectionBlock is enabled.
+  if (maxSeverity === 'critical' || (strictPromptInjectionBlock && injection.detected)) {
     return {
       moderationStatus: 'rejected',
       moderationFlags: uniqueFlags,
@@ -87,9 +111,19 @@ export function evaluateContentModeration({
     };
   }
 
-  // High-severity spam/scam or prompt injection in strict mode triggers rejection.
+  if (mode === 'permissive') {
+    return {
+      moderationStatus: 'flagged',
+      moderationFlags: uniqueFlags,
+      severity: maxSeverity,
+      shouldBlockPublish: false,
+      promptInjectionDetected: injection.detected
+    };
+  }
+
+  // High-severity spam/scam or high-severity risks in strict mode triggers rejection.
   const hasSpamScam = uniqueFlags.includes('phishing_scam_phrase');
-  if (hasSpamScam || (strictPromptInjectionBlock && injection.detected) || (mode === 'strict' && maxSeverity === 'high')) {
+  if (hasSpamScam || (mode === 'strict' && maxSeverity === 'high')) {
     return {
       moderationStatus: 'rejected',
       moderationFlags: uniqueFlags,

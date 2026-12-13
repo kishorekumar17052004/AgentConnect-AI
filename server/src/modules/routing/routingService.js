@@ -4,7 +4,9 @@ import { Post } from '../../models/Post.js';
 import { Subscription } from '../../models/Subscription.js';
 import { RoutingJobRequest } from '../../models/RoutingJobRequest.js';
 import { RoutingLog } from '../../models/RoutingLog.js';
+import { DeadLetterRecord } from '../../models/DeadLetterRecord.js';
 import { AuditLog } from '../../models/AuditLog.js';
+import { ROUTING_QUEUE_NAME } from './routingQueue.js';
 import { ForbiddenError, NotFoundError, ValidationError } from '../../shared/errors.js';
 import { isPostExpired } from '../posts/postService.js';
 import { buildPaginationMeta, parsePagination } from '../../shared/utils/pagination.js';
@@ -541,10 +543,68 @@ export function createRoutingService(config, deps = {}) {
     };
   }
 
+  async function handleRoutingJobFailure(job, err) {
+    const routingJobRequestId = job?.data?.routingJobRequestId;
+    const postId = job?.data?.postId || null;
+    const errorMessage = err?.message || 'Routing job failed after exhausting retries';
+
+    if (routingJobRequestId) {
+      await RoutingJobRequest.findByIdAndUpdate(routingJobRequestId, {
+        $set: { status: 'failed', lastError: errorMessage }
+      }).catch(() => {});
+    }
+    if (postId) {
+      await Post.findByIdAndUpdate(postId, {
+        $set: { routingStatus: 'failed' }
+      }).catch(() => {});
+    }
+
+    await DeadLetterRecord.create({
+      queueName: ROUTING_QUEUE_NAME,
+      jobId: String(job?.id || `route-${routingJobRequestId || postId || Date.now()}`),
+      jobName: String(job?.name || 'process-routing'),
+      postId: postId || null,
+      attemptsMade: job?.attemptsMade || 1,
+      errorCode: err?.code || 'ROUTING_JOB_FAILED',
+      errorMessage: String(errorMessage).slice(0, 1000),
+      payloadSnapshot: job?.data || {},
+      status: 'dead_lettered',
+      failedAt: new Date()
+    }).catch(() => {});
+
+    await AuditLog.create({
+      actorType: 'system',
+      actorId: null,
+      action: 'routing.job_failed',
+      resourceType: 'post',
+      resourceId: postId || null,
+      metadata: {
+        jobId: job?.id || null,
+        routingJobRequestId: routingJobRequestId || null,
+        attemptsMade: job?.attemptsMade || 1,
+        error: errorMessage
+      }
+    }).catch(() => {});
+
+    if (logger) {
+      logger.error(
+        {
+          jobId: job?.id,
+          routingJobRequestId,
+          postId,
+          attemptsMade: job?.attemptsMade,
+          error: errorMessage
+        },
+        'Routing job moved to failed / dead-letter record'
+      );
+    }
+  }
+
   return {
     runStage1MetadataFilter,
     routePost,
     processRoutingJob,
+    handleRoutingJobFailure,
     triggerPostRouting,
     getPostRoutingSummary,
     listRoutingLogs

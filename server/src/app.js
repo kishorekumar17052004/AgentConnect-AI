@@ -29,6 +29,8 @@ import { createFeedbackService } from './modules/feedback/feedbackService.js';
 import { createFeedbackRouter } from './modules/feedback/feedbackRoutes.js';
 import { createAnalyticsService } from './modules/analytics/analyticsService.js';
 import { createAnalyticsRouter } from './modules/analytics/analyticsRoutes.js';
+import { Post } from './models/Post.js';
+import { AuditLog } from './models/AuditLog.js';
 
 /**
  * Create and configure the Express application without binding a network port.
@@ -50,12 +52,14 @@ export function createApp(config, deps = {}) {
     deps.settingsService || createSettingsService(config);
   const trustService =
     deps.trustService || createTrustService(config, deps);
+  const isRedisMode = Boolean(config.useRedisQueue && config.redisUrl);
   const notificationService =
     deps.notificationService ||
     createNotificationService(config, {
       queue: notificationQueue,
       webhookDeliveryService,
       socketServer: deps.socketServer || null,
+      skipWorkerStart: deps.skipWorkerStart ?? isRedisMode,
       logger
     });
   const routingService =
@@ -84,19 +88,41 @@ export function createApp(config, deps = {}) {
     deps.onRoutingJobRequested ||
     (routingQueue
       ? async (jobRequest) => {
-          jobRequest.status = 'queued';
-          await jobRequest.save();
-          await routingQueue.enqueue(
-            'process-routing',
-            {
-              routingJobRequestId: jobRequest._id.toString(),
-              postId: jobRequest.postId.toString(),
-              routingVersion: jobRequest.routingVersion
-            },
-            {
-              jobId: jobRequest.idempotencyKey
-            }
-          );
+          try {
+            await routingQueue.enqueue(
+              'process-routing',
+              {
+                routingJobRequestId: jobRequest._id.toString(),
+                postId: jobRequest.postId.toString(),
+                routingVersion: jobRequest.routingVersion
+              },
+              {
+                jobId: jobRequest.idempotencyKey
+              }
+            );
+            jobRequest.status = 'queued';
+            jobRequest.lastError = null;
+            await jobRequest.save();
+          } catch (err) {
+            jobRequest.status = 'failed';
+            jobRequest.lastError = err?.message || 'Queue enqueue failed';
+            await jobRequest.save();
+            await Post.findByIdAndUpdate(jobRequest.postId, {
+              $set: { routingStatus: 'failed' }
+            }).catch(() => {});
+            await AuditLog.create({
+              actorType: 'system',
+              actorId: null,
+              action: 'routing.enqueue_failed',
+              resourceType: 'post',
+              resourceId: jobRequest.postId,
+              metadata: {
+                routingJobRequestId: jobRequest._id.toString(),
+                error: jobRequest.lastError
+              }
+            }).catch(() => {});
+            throw err;
+          }
         }
       : null);
 
@@ -154,7 +180,7 @@ export function createApp(config, deps = {}) {
   app.use(createRequestLogger(logger));
 
   app.use('/api/v1', apiLimiter);
-  app.use('/api/v1', createHealthRouter(config));
+  app.use('/api/v1', createHealthRouter(config, { routingQueue, notificationQueue }));
   app.use('/api/v1/auth', createAuthRouter(config, routeAuthDeps));
   app.use('/api/v1/agents', createAgentRouter(config, routeAuthDeps, serviceDeps));
   app.use('/api/v1/admin/agents', createAdminAgentRouter(config, routeAuthDeps, serviceDeps));

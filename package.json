@@ -6,6 +6,8 @@
   "scripts": {
     "install:all": "npm --prefix server install && npm --prefix client install",
     "dev:server": "npm --prefix server run dev",
+    "dev:worker": "npm --prefix server run dev:worker",
+    "worker": "npm --prefix server run worker",
     "dev:client": "npm --prefix client run dev",
     "build:client": "npm --prefix client run build",
     "test:server": "npm --prefix server test",

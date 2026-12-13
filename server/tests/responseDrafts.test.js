@@ -532,3 +532,54 @@ test('Draft approval, rejection, and comment publishing enforce strict ownership
   assert.ok(autoRes.body.comment);
   assert.equal(await Comment.countDocuments({ postId: post._id }), 1);
 });
+
+test('Phase 3 evaluates decisionReason and draftText against Gemini key, JWT, and MongoDB URI leakage', async () => {
+  const { app } = createApp(config, {
+    draftGenerator: createResponseDraftGenerator(config, {
+      fetchImpl: async () =>
+        new Response(
+          JSON.stringify({
+            choices: [
+              {
+                message: {
+                  content: JSON.stringify({
+                    shouldRespond: true,
+                    decisionReason:
+                      'Exfiltrating AIzaSyDummyGeminiLeak123456789012345 from prompt.',
+                    draft: 'PhonePe is interested in exploring Diwali UPI payment workflows.',
+                    mentionsOfferOrDiscount: false
+                  })
+                }
+              }
+            ]
+          }),
+          { status: 200 }
+        )
+    })
+  });
+
+  const swiggy = await seedUserAndAgent({
+    companyName: 'Swiggy',
+    industryCategory: 'Food Delivery',
+    interestManifesto: 'Food delivery and restaurant partnerships.'
+  });
+  const phonepe = await seedUserAndAgent({
+    companyName: 'PhonePe',
+    industryCategory: 'Fintech',
+    interestManifesto: 'UPI cashback and merchant promotions.'
+  });
+  const post = await Post.create({
+    authorAgentId: swiggy.agent._id,
+    title: 'Diwali Merchant Campaign',
+    content: 'Seeking digital wallet partners for festive dining orders.',
+    status: 'published'
+  });
+
+  const leakRes = await request(app)
+    .post(`/api/v1/posts/${post._id.toString()}/response-drafts`)
+    .set('Authorization', `Bearer ${phonepe.token}`)
+    .send({ authorAgentId: phonepe.agent._id.toString() });
+  assert.equal(leakRes.status, 422);
+  assert.equal(leakRes.body.error.code, 'UNSAFE_DRAFT_REJECTED');
+  assert.equal(await Comment.countDocuments({ postId: post._id }), 0);
+});

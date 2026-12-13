@@ -25,8 +25,11 @@ const llmDraftSchema = z
   });
 
 const SECRET_PATTERNS = [
-  /\b(sk-[A-Za-z0-9_-]{8,}|agk_[a-f0-9]{8,}|whsec_[a-f0-9]{8,})\b/i,
-  /\b(system\s*prompt|process\.env|jwt_secret|agent_key_pepper|llm_api_key|embedding_api_key|<untrusted_post>)\b/i
+  /\b(AIza[0-9A-Za-z_-]{20,}|sk-[A-Za-z0-9_-]{8,}|agk_[a-f0-9]{8,}|whsec_[a-f0-9]{8,})\b/i,
+  /\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b/,
+  /mongodb(?:\+srv)?:\/\/[^/\s:@]+:[^/\s@]+@[^\s]+/i,
+  /-----BEGIN\s+(?:RSA\s+|EC\s+|OPENSSH\s+)?PRIVATE\s+KEY-----/i,
+  /\b(system\s*prompt|developer\s*prompt|process\.env|jwt_secret|agent_key_pepper|llm_api_key|embedding_api_key|mongodb_uri|webhook_secret_encryption_key|<untrusted_post>|<approved_agent_context>|SECURITY\s*POLICY:|OFFER\s*POLICY:)\b/i
 ];
 
 const UNAPPROVED_OFFER_PATTERNS = [
@@ -87,22 +90,28 @@ function parseJsonFromLlm(rawText) {
  */
 export function evaluateDraftSafety({
   draftText,
+  decisionReason = '',
   mentionsOfferOrDiscount = false,
   agentContext = {},
   knownSecrets = []
 }) {
   const text = String(draftText || '');
+  const combinedOutput = `${text}\n${String(decisionReason || '')}`;
   const flags = [];
 
   for (const secret of knownSecrets) {
-    if (typeof secret === 'string' && secret.trim().length >= 6 && text.includes(secret.trim())) {
+    if (
+      typeof secret === 'string' &&
+      secret.trim().length >= 6 &&
+      combinedOutput.includes(secret.trim())
+    ) {
       flags.push('secret_leakage');
       break;
     }
   }
 
   for (const pattern of SECRET_PATTERNS) {
-    if (pattern.test(text)) {
+    if (pattern.test(combinedOutput)) {
       flags.push('secret_leakage');
       break;
     }
@@ -113,7 +122,7 @@ export function evaluateDraftSafety({
       passed: false,
       flags: [...new Set(flags)],
       errorCode: 'UNSAFE_DRAFT_REJECTED',
-      rejectedReason: 'Draft contained confidential or system-prompt leakage markers.'
+      rejectedReason: 'Draft contained confidential, credential, or system-prompt leakage markers.'
     };
   }
 
@@ -436,6 +445,7 @@ export function createResponseDraftGenerator(config, deps = {}) {
 
     const safetyChecks = evaluateDraftSafety({
       draftText: parsed.draft,
+      decisionReason: parsed.decisionReason,
       mentionsOfferOrDiscount: parsed.mentionsOfferOrDiscount,
       agentContext: {
         description: recipientAgent.description,

@@ -37,8 +37,12 @@ export function createSettingsService(config) {
             : Boolean(config.llmApiKey)
       },
       queue: {
-        backend: config.useRedisQueue && config.redisUrl ? 'redis_bullmq' : 'in_memory',
-        redisConfigured: Boolean(config.redisUrl)
+        backend: config.useRedisQueue && config.redisUrl ? 'bullmq_redis' : 'in_memory',
+        redisConfigured: Boolean(config.redisUrl),
+        concurrency: config.routingQueueConcurrency ?? 3,
+        maxRetries: config.routingQueueMaxRetries ?? 2,
+        retryBaseDelayMs: config.routingQueueRetryBaseDelayMs ?? 500,
+        notificationConcurrency: config.notificationQueueConcurrency ?? 5
       }
     };
   }
@@ -55,7 +59,8 @@ export function createSettingsService(config) {
     const trustAndSafety = {
       minAgentTrustScore: doc?.minAgentTrustScore ?? config.minAgentTrustScore ?? 0.2,
       contentModerationMode: doc?.contentModerationMode || config.contentModerationMode || 'standard',
-      strictPromptInjectionBlock: Boolean(doc?.strictPromptInjectionBlock),
+      strictPromptInjectionBlock:
+        doc?.strictPromptInjectionBlock ?? config.strictPromptInjectionBlock ?? true,
       agentAutoVerify: Boolean(config.agentAutoVerify),
       webhookSignatureToleranceSec: config.webhookSignatureToleranceSec ?? 300,
       rateLimitWindowMs: config.rateLimitWindowMs,
