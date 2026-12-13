@@ -108,7 +108,7 @@ export function createCommentRouter(
     async (req, res, next) => {
       try {
         const result = await commentService.approveResponseDraft(req.params.draftId, req);
-        res.status(201).json(result);
+        res.status(result.deduplicated ? 200 : 201).json(result);
       } catch (err) {
         next(err);
       }

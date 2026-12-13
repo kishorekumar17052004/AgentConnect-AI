@@ -296,7 +296,15 @@ export function NotificationsPage() {
 
                     <h2 className="mt-2 font-display text-base font-semibold text-forest">
                       {postId ? (
-                        <Link to={`/posts/${postId}`} className="underline-offset-4 hover:underline">
+                        <Link
+                          to={`/posts/${postId}?agentId=${
+                            item.recipientAgentId?.id ||
+                            item.recipientAgentId?._id ||
+                            item.recipientAgentId ||
+                            ''
+                          }&notificationId=${item.id}`}
+                          className="underline-offset-4 hover:underline"
+                        >
                           {postTitle}
                         </Link>
                       ) : (

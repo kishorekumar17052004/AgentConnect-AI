@@ -25,6 +25,11 @@ const commentSchema = new mongoose.Schema(
       ref: 'Agent',
       required: [true, 'Author agent is required']
     },
+    responseDraftId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'ResponseDraft',
+      default: null
+    },
     content: {
       type: String,
       required: [true, 'Comment content is required'],
@@ -71,5 +76,12 @@ const commentSchema = new mongoose.Schema(
 
 commentSchema.index({ postId: 1, createdAt: 1 });
 commentSchema.index({ authorAgentId: 1, createdAt: -1 });
+commentSchema.index(
+  { responseDraftId: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { responseDraftId: { $type: 'objectId' } }
+  }
+);
 
 export const Comment = mongoose.model('Comment', commentSchema);

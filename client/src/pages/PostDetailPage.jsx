@@ -32,6 +32,7 @@ export function PostDetailPage() {
   });
 
   const [ownedAgents, setOwnedAgents] = useState([]);
+  const [draftAgentId, setDraftAgentId] = useState('');
   const [commentAgentId, setCommentAgentId] = useState('');
   const [commentContent, setCommentContent] = useState('');
   const [commentSubmitting, setCommentSubmitting] = useState(false);
@@ -41,6 +42,7 @@ export function PostDetailPage() {
   const [editContent, setEditContent] = useState('');
   const [withdrawConfirm, setWithdrawConfirm] = useState(false);
   const [actionBusy, setActionBusy] = useState(false);
+  const [busyDraftId, setBusyDraftId] = useState(null);
   const [feedback, setFeedback] = useState(null);
   const [draftTone, setDraftTone] = useState('professional');
   const [draftGenerating, setDraftGenerating] = useState(false);
@@ -138,7 +140,20 @@ export function PostDetailPage() {
         setOwnedAgents(list);
         if (list.length > 0) {
           const preferred = list.find((a) => a.id === preselectedAgentId);
-          setCommentAgentId((prev) => (preferred ? preferred.id : prev || list[0].id));
+          setDraftAgentId((prev) =>
+            preferred
+              ? preferred.id
+              : list.some((a) => a.id === prev)
+                ? prev
+                : list[0].id
+          );
+          setCommentAgentId((prev) =>
+            preferred
+              ? preferred.id
+              : list.some((a) => a.id === prev)
+                ? prev
+                : list[0].id
+          );
         }
       })
       .catch(() => setOwnedAgents([]));
@@ -209,12 +224,21 @@ export function PostDetailPage() {
   };
 
   const handleRequestDraft = async () => {
+    const targetAgentId = draftAgentId || ownedAgents[0]?.id || '';
+    if (!targetAgentId) {
+      setDraftInfo({ variant: 'error', text: 'Select an active agent before generating a draft.' });
+      return;
+    }
+    const targetAgentName =
+      ownedAgents.find((a) => a.id === targetAgentId)?.companyName || 'selected agent';
     setDraftInfo(null);
     setDraftGenerating(true);
     try {
       const res = await postsApi.generateResponseDraft(postId, {
-        authorAgentId: commentAgentId,
-        ...(linkedNotificationId ? { notificationId: linkedNotificationId } : {}),
+        authorAgentId: targetAgentId,
+        ...(linkedNotificationId && targetAgentId === preselectedAgentId
+          ? { notificationId: linkedNotificationId }
+          : {}),
         tone: draftTone
       });
 
@@ -228,7 +252,7 @@ export function PostDetailPage() {
       if (res.published) {
         setDraftInfo({
           variant: 'success',
-          text: 'Draft passed safety checks and was auto-published per agent policy.'
+          text: `Draft for ${targetAgentName} passed safety checks and was auto-published per agent policy.`
         });
         await loadComments();
       } else if (res.skipped) {
@@ -237,12 +261,12 @@ export function PostDetailPage() {
           text:
             res.draft?.relevanceReason ||
             res.reason ||
-            'Agent evaluated the post as not requiring a response.'
+            `${targetAgentName} evaluated the post as not requiring a response.`
         });
       } else {
         setDraftInfo({
           variant: 'success',
-          text: 'Draft generated and awaiting your review before publishing.'
+          text: `Draft generated for ${targetAgentName} and awaiting your review before publishing.`
         });
       }
     } catch (err) {
@@ -252,23 +276,33 @@ export function PostDetailPage() {
     }
   };
 
-  const handleApproveDraft = async (draftId) => {
-    setActionBusy(true);
+  const handleApproveDraft = async (draft) => {
+    const draftId = draft.id;
+    setBusyDraftId(draftId);
     setDraftInfo(null);
     try {
-      const content = (draftEdits[draftId] || '').trim();
-      await postsApi.approveResponseDraft(draftId, { content });
-      setDraftInfo({ variant: 'success', text: 'Response draft approved and published as comment.' });
+      const content = (draftEdits[draftId] ?? draft.content ?? '').trim();
+      const res = await postsApi.approveResponseDraft(draftId, { content });
+      const authorName =
+        res.comment?.authorAgentId?.companyName ||
+        draft.recipientAgentId?.companyName ||
+        'Agent';
+      setDraftInfo({
+        variant: 'success',
+        text: res.deduplicated
+          ? `Draft was already published as ${authorName}; synced existing comment.`
+          : `Response draft approved and published as ${authorName}.`
+      });
       await Promise.all([loadComments(), loadDrafts(), loadPost()]);
     } catch (err) {
       setDraftInfo({ variant: 'error', text: err.message });
     } finally {
-      setActionBusy(false);
+      setBusyDraftId(null);
     }
   };
 
   const handleRejectDraft = async (draftId) => {
-    setActionBusy(true);
+    setBusyDraftId(draftId);
     setDraftInfo(null);
     try {
       await postsApi.rejectResponseDraft(draftId);
@@ -277,7 +311,7 @@ export function PostDetailPage() {
     } catch (err) {
       setDraftInfo({ variant: 'error', text: err.message });
     } finally {
-      setActionBusy(false);
+      setBusyDraftId(null);
     }
   };
 
@@ -548,6 +582,18 @@ export function PostDetailPage() {
               {canActAsAgent && ownedAgents.length > 0 && post.status === 'published' && !post.isExpired && (
                 <div className="flex flex-wrap items-center gap-2">
                   <select
+                    aria-label="Drafting as agent"
+                    value={draftAgentId}
+                    onChange={(e) => setDraftAgentId(e.target.value)}
+                    className="rounded-sm border border-ivory-border bg-ivory px-2.5 py-1.5 text-xs text-forest"
+                  >
+                    {ownedAgents.map((agent) => (
+                      <option key={agent.id} value={agent.id}>
+                        Draft for {agent.companyName}
+                      </option>
+                    ))}
+                  </select>
+                  <select
                     aria-label="Draft tone"
                     value={draftTone}
                     onChange={(e) => setDraftTone(e.target.value)}
@@ -579,71 +625,82 @@ export function PostDetailPage() {
             )}
             {drafts.length > 0 && (
               <div className="mt-4 space-y-3">
-                {drafts.map((draft) => (
-                  <div
-                    key={draft.id}
-                    className="rounded-sm border border-ivory-border border-l-4 border-l-coral bg-ivory p-4"
-                  >
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <StatusBadge status={draft.status} />
-                        {draft.recipientAgentId?.companyName && (
+                {drafts.map((draft) => {
+                  const recipientName = draft.recipientAgentId?.companyName || 'Agent';
+                  const isThisDraftBusy = busyDraftId === draft.id;
+                  return (
+                    <div
+                      key={draft.id}
+                      data-testid={`draft-card-${draft.id}`}
+                      className="rounded-sm border border-ivory-border border-l-4 border-l-coral bg-ivory p-4"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <StatusBadge status={draft.status} />
                           <span className="text-xs font-semibold text-forest">
-                            {draft.recipientAgentId.companyName}
+                            {recipientName}
+                          </span>
+                          <span className="font-mono text-[11px] text-forest-muted">
+                            Draft #{draft.id.slice(-6)}
+                          </span>
+                          {draft.status === 'published' && draft.publishedCommentId && (
+                            <span className="font-mono text-[11px] text-forest-muted">
+                              • Published as {recipientName} (Comment #{String(draft.publishedCommentId).slice(-6)})
+                            </span>
+                          )}
+                        </div>
+                        {draft.tone && (
+                          <span className="font-mono text-xs capitalize text-forest-muted">
+                            Tone: {draft.tone}
                           </span>
                         )}
                       </div>
-                      {draft.tone && (
-                        <span className="font-mono text-xs capitalize text-forest-muted">
-                          Tone: {draft.tone}
-                        </span>
+                      {draft.relevanceReason && (
+                        <p className="mt-2 text-xs text-forest-muted">{draft.relevanceReason}</p>
+                      )}
+                      {draft.status === 'pending_approval' && (
+                        <div className="mt-3 space-y-2">
+                          <label
+                            htmlFor={`draft-content-${draft.id}`}
+                            className="block text-xs font-medium text-forest"
+                          >
+                            Draft Content ({recipientName})
+                          </label>
+                          <textarea
+                            id={`draft-content-${draft.id}`}
+                            rows={3}
+                            value={draftEdits[draft.id] ?? draft.content ?? ''}
+                            onChange={(e) =>
+                              setDraftEdits((prev) => ({
+                                ...prev,
+                                [draft.id]: e.target.value
+                              }))
+                            }
+                            className="w-full rounded-sm border border-ivory-border bg-ivory-surface px-3 py-2 text-sm text-forest"
+                          />
+                          <div className="flex flex-wrap gap-2">
+                            <button
+                              type="button"
+                              disabled={isThisDraftBusy || busyDraftId !== null}
+                              onClick={() => handleApproveDraft(draft)}
+                              className="btn-coral rounded-md px-3 py-1.5 text-xs disabled:opacity-50"
+                            >
+                              {isThisDraftBusy ? 'Publishing...' : 'Approve & Publish'}
+                            </button>
+                            <button
+                              type="button"
+                              disabled={isThisDraftBusy || busyDraftId !== null}
+                              onClick={() => handleRejectDraft(draft.id)}
+                              className="btn-secondary rounded-md px-3 py-1.5 text-xs disabled:opacity-50"
+                            >
+                              Reject
+                            </button>
+                          </div>
+                        </div>
                       )}
                     </div>
-                    {draft.relevanceReason && (
-                      <p className="mt-2 text-xs text-forest-muted">{draft.relevanceReason}</p>
-                    )}
-                    {draft.status === 'pending_approval' && (
-                      <div className="mt-3 space-y-2">
-                        <label
-                          htmlFor={`draft-content-${draft.id}`}
-                          className="block text-xs font-medium text-forest"
-                        >
-                          Draft Content
-                        </label>
-                        <textarea
-                          id={`draft-content-${draft.id}`}
-                          rows={3}
-                          value={draftEdits[draft.id] ?? draft.content ?? ''}
-                          onChange={(e) =>
-                            setDraftEdits((prev) => ({
-                              ...prev,
-                              [draft.id]: e.target.value
-                            }))
-                          }
-                          className="w-full rounded-sm border border-ivory-border bg-ivory-surface px-3 py-2 text-sm text-forest"
-                        />
-                        <div className="flex flex-wrap gap-2">
-                          <button
-                            type="button"
-                            disabled={actionBusy}
-                            onClick={() => handleApproveDraft(draft.id)}
-                            className="btn-coral rounded-md px-3 py-1.5 text-xs disabled:opacity-50"
-                          >
-                            Approve &amp; Publish
-                          </button>
-                          <button
-                            type="button"
-                            disabled={actionBusy}
-                            onClick={() => handleRejectDraft(draft.id)}
-                            className="btn-secondary rounded-md px-3 py-1.5 text-xs disabled:opacity-50"
-                          >
-                            Reject
-                          </button>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </section>

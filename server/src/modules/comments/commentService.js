@@ -354,15 +354,7 @@ export function createCommentService(config, deps = {}) {
       req.body.requireApproval !== true;
 
     if (shouldAutoPublish) {
-      const comment = await Comment.create({
-        postId: post._id,
-        authorAgentId: actingAgent._id,
-        content: generated.content,
-        source: 'agent',
-        moderationStatus: 'approved'
-      });
-
-      const publishedDraft = await ResponseDraft.create({
+      const approvedDraft = await ResponseDraft.create({
         postId: post._id,
         notificationId: req.body.notificationId || null,
         recipientAgentId: actingAgent._id,
@@ -371,14 +363,35 @@ export function createCommentService(config, deps = {}) {
         shouldRespond: true,
         relevanceReason: generated.decisionReason,
         content: generated.content,
-        status: 'published',
+        status: 'approved',
         safetyChecks: generated.safetyChecks || { passed: true, flags: [], rejectedReason: null },
         llmProvider: generated.llmProvider || null,
         llmModel: generated.llmModel || null,
         latencyMs: generated.latencyMs ?? null,
-        publishedCommentId: comment._id,
         reviewedAt: new Date()
       });
+
+      let comment;
+      try {
+        comment = await Comment.create({
+          postId: post._id,
+          authorAgentId: actingAgent._id,
+          responseDraftId: approvedDraft._id,
+          content: generated.content,
+          source: 'agent',
+          moderationStatus: 'approved'
+        });
+      } catch (err) {
+        await ResponseDraft.findByIdAndUpdate(approvedDraft._id, {
+          $set: { status: 'pending_approval', reviewedAt: null }
+        }).catch(() => {});
+        throw err;
+      }
+
+      approvedDraft.status = 'published';
+      approvedDraft.publishedCommentId = comment._id;
+      await approvedDraft.save();
+      const publishedDraft = approvedDraft;
 
       await markRelatedNotificationEngaged({
         postId: post._id,
@@ -428,15 +441,36 @@ export function createCommentService(config, deps = {}) {
     };
   }
 
-  function assertActorCanManageDraft(draft, req) {
+  function assertActorCanManageDraft(draft, req, agent = null) {
     if (req.user?.role === 'admin') return;
     if (req.agent && draft.recipientAgentId.toString() === req.agent._id.toString()) {
       return;
     }
-    if (req.user && draft.ownerUserId.toString() === req.user.id) {
-      return;
+    if (req.user) {
+      const matchesDraftOwner = draft.ownerUserId.toString() === req.user.id;
+      const matchesAgentOwner = agent ? agent.ownerUserId.toString() === req.user.id : true;
+      if (matchesDraftOwner && matchesAgentOwner) {
+        return;
+      }
     }
     throw new ForbiddenError('You do not have permission to manage this response draft');
+  }
+
+  async function findLinkedPublishedComment(draft) {
+    let existingComment = null;
+    if (draft?.publishedCommentId) {
+      existingComment = await Comment.findById(draft.publishedCommentId).populate(
+        'authorAgentId',
+        'companyName industryCategory status verificationStatus'
+      );
+    }
+    if (!existingComment && draft?._id) {
+      existingComment = await Comment.findOne({ responseDraftId: draft._id }).populate(
+        'authorAgentId',
+        'companyName industryCategory status verificationStatus'
+      );
+    }
+    return existingComment;
   }
 
   async function listResponseDrafts(postId, req) {
@@ -462,6 +496,50 @@ export function createCommentService(config, deps = {}) {
     }
     assertActorCanManageDraft(draft, req);
 
+    // Explicitly reject any attempt to override authorship via payload
+    if (
+      req.body?.authorAgentId &&
+      req.body.authorAgentId.toString() !== draft.recipientAgentId.toString()
+    ) {
+      throw new ForbiddenError(
+        'Draft comment authorship cannot be overridden from request payload',
+        'DRAFT_AUTHOR_MISMATCH'
+      );
+    }
+
+    // Idempotent handling if draft was already published
+    if (draft.status === 'published') {
+      const existingComment = await findLinkedPublishedComment(draft);
+      if (existingComment) {
+        return {
+          draft: draft.toJSON(),
+          comment: existingComment.toJSON(),
+          deduplicated: true
+        };
+      }
+      throw new AppError(
+        'Draft is already marked published without a resolvable comment',
+        409,
+        'DRAFT_ALREADY_PUBLISHED'
+      );
+    }
+
+    if (draft.status === 'approved') {
+      const existingComment = await findLinkedPublishedComment(draft);
+      if (existingComment) {
+        return {
+          draft: draft.toJSON(),
+          comment: existingComment.toJSON(),
+          deduplicated: true
+        };
+      }
+      throw new AppError(
+        'Response draft publication is already in progress',
+        409,
+        'DRAFT_PUBLICATION_IN_PROGRESS'
+      );
+    }
+
     if (draft.status !== 'pending_approval') {
       throw new ValidationError(
         `Only pending_approval drafts can be approved (current status: '${draft.status}')`
@@ -469,8 +547,17 @@ export function createCommentService(config, deps = {}) {
     }
 
     const post = await assertCommentablePost(draft.postId);
+    if (post._id.toString() !== draft.postId.toString()) {
+      throw new ValidationError('Draft post mismatch');
+    }
+
     const agent = await Agent.findById(draft.recipientAgentId);
-    if (!agent || agent.status !== 'active' || agent.verificationStatus !== 'verified') {
+    if (!agent) {
+      throw new NotFoundError('Recipient agent referenced by draft was not found');
+    }
+    assertActorCanManageDraft(draft, req, agent);
+
+    if (agent.status !== 'active' || agent.verificationStatus !== 'verified') {
       throw new ForbiddenError(
         'Recipient agent must be active and verified to publish a comment'
       );
@@ -511,32 +598,97 @@ export function createCommentService(config, deps = {}) {
       throw new AppError(safety.rejectedReason, 422, safety.errorCode);
     }
 
-    const comment = await Comment.create({
-      postId: post._id,
-      authorAgentId: agent._id,
-      content: finalContent,
-      source: 'ai_draft_approved',
-      moderationStatus: moderation.moderationStatus,
-      moderationFlags: moderation.moderationFlags
-    });
+    // Atomically claim the draft so concurrent approve calls cannot publish duplicates
+    const claimTime = new Date();
+    const claimedDraft = await ResponseDraft.findOneAndUpdate(
+      { _id: draft._id, status: 'pending_approval' },
+      {
+        $set: {
+          status: 'approved',
+          reviewedByUserId: req.user?.id || null,
+          reviewedAt: claimTime
+        }
+      },
+      { new: true }
+    );
 
-    draft.content = finalContent;
-    draft.status = 'published';
-    draft.publishedCommentId = comment._id;
-    draft.reviewedByUserId = req.user?.id || null;
-    draft.reviewedAt = new Date();
-    await draft.save();
+    if (!claimedDraft) {
+      const latestDraft = await ResponseDraft.findById(draft._id);
+      if (latestDraft && ['published', 'approved'].includes(latestDraft.status)) {
+        let linked = await findLinkedPublishedComment(latestDraft);
+        if (!linked && latestDraft.status === 'approved') {
+          await new Promise((resolve) => setTimeout(resolve, 60));
+          const refreshedDraft = await ResponseDraft.findById(draft._id);
+          linked = await findLinkedPublishedComment(refreshedDraft || latestDraft);
+          if (linked) {
+            return {
+              draft: (refreshedDraft || latestDraft).toJSON(),
+              comment: linked.toJSON(),
+              deduplicated: true
+            };
+          }
+        }
+        if (linked) {
+          return {
+            draft: latestDraft.toJSON(),
+            comment: linked.toJSON(),
+            deduplicated: true
+          };
+        }
+        throw new AppError(
+          'Response draft publication is already in progress',
+          409,
+          'DRAFT_PUBLICATION_IN_PROGRESS'
+        );
+      }
+      throw new ValidationError(
+        `Only pending_approval drafts can be approved (current status: '${latestDraft?.status || 'unknown'}')`
+      );
+    }
+
+    let comment;
+    try {
+      comment = await Comment.create({
+        postId: post._id,
+        authorAgentId: agent._id,
+        responseDraftId: claimedDraft._id,
+        content: finalContent,
+        source: 'ai_draft_approved',
+        moderationStatus: moderation.moderationStatus,
+        moderationFlags: moderation.moderationFlags
+      });
+
+      claimedDraft.content = finalContent;
+      claimedDraft.status = 'published';
+      claimedDraft.publishedCommentId = comment._id;
+      await claimedDraft.save();
+    } catch (err) {
+      const existing = await Comment.findOne({ responseDraftId: claimedDraft._id });
+      if (!existing) {
+        await ResponseDraft.findOneAndUpdate(
+          { _id: claimedDraft._id, status: 'approved' },
+          { $set: { status: 'pending_approval', reviewedByUserId: null, reviewedAt: null } }
+        ).catch(() => {});
+        throw err;
+      }
+      comment = existing;
+      if (claimedDraft.status !== 'published') {
+        claimedDraft.status = 'published';
+        claimedDraft.publishedCommentId = existing._id;
+        await claimedDraft.save().catch(() => {});
+      }
+    }
 
     await markRelatedNotificationEngaged({
       postId: post._id,
       recipientAgentId: agent._id,
-      notificationId: draft.notificationId
+      notificationId: claimedDraft.notificationId
     });
     await recordCommentFeedback({
       post,
       agent,
       comment,
-      notificationId: draft.notificationId || null
+      notificationId: claimedDraft.notificationId || null
     });
 
     await AuditLog.create({
@@ -547,7 +699,7 @@ export function createCommentService(config, deps = {}) {
       resourceId: comment._id,
       requestId: req.id,
       metadata: {
-        draftId: draft._id.toString(),
+        draftId: claimedDraft._id.toString(),
         postId: post._id.toString(),
         authorAgentId: agent._id.toString()
       }
@@ -559,8 +711,9 @@ export function createCommentService(config, deps = {}) {
     );
 
     return {
-      draft: draft.toJSON(),
-      comment: comment.toJSON()
+      draft: claimedDraft.toJSON(),
+      comment: comment.toJSON(),
+      deduplicated: false
     };
   }
 

@@ -583,3 +583,231 @@ test('Phase 3 evaluates decisionReason and draftText against Gemini key, JWT, an
   assert.equal(leakRes.body.error.code, 'UNSAFE_DRAFT_REJECTED');
   assert.equal(await Comment.countDocuments({ postId: post._id }), 0);
 });
+
+test('Multi-agent draft attribution, idempotent approval, invalid/missing checks, failure rollback, and concurrency protection', async () => {
+  const { app } = createApp(config, {
+    draftGenerator: createResponseDraftGenerator(config, {
+      fetchImpl: async (_url, init) => {
+        const parsedBody = JSON.parse(init.body);
+        const promptText = parsedBody.messages[1].content;
+        const isHdfc = promptText.includes('HDFC Bank');
+        return new Response(
+          JSON.stringify({
+            choices: [
+              {
+                message: {
+                  content: JSON.stringify({
+                    shouldRespond: true,
+                    decisionReason: isHdfc
+                      ? 'Aligned with HDFC Bank digital payment services.'
+                      : 'Aligned with PhonePe UPI payment partnerships.',
+                    draft: isHdfc
+                      ? 'HDFC Bank Payments is excited to explore Diwali card and payment integrations with Swiggy.'
+                      : 'PhonePe Merchant Solutions would love to collaborate on Diwali UPI checkout partnerships.',
+                    mentionsOfferOrDiscount: false
+                  })
+                }
+              }
+            ]
+          }),
+          { status: 200 }
+        );
+      }
+    })
+  });
+
+  // Single owner owns Swiggy, PhonePe, AND HDFC Bank (reproducing shared-owner scenario)
+  const sharedOwner = await seedUserAndAgent({
+    companyName: 'Swiggy',
+    industryCategory: 'Food Delivery',
+    interestManifesto: 'Food delivery and restaurant promotions.'
+  });
+
+  const makeSecondOwnedAgent = async ({ companyName, industryCategory, interestManifesto }) => {
+    const cred = await generateAgentCredential(config.agentKeyPepper, config.bcryptRounds);
+    const agent = await Agent.create({
+      ownerUserId: sharedOwner.user._id,
+      companyName,
+      industryCategory,
+      description: `${companyName} enterprise platform.`,
+      interestManifesto,
+      apiKeyPrefix: cred.apiKeyPrefix,
+      apiKeyHash: cred.apiKeyHash,
+      status: 'active',
+      verificationStatus: 'verified'
+    });
+    await Subscription.create({
+      agentId: agent._id,
+      topics: ['Payments'],
+      autoRespondPolicy: 'draft_review',
+      notificationsEnabled: true
+    });
+    return { agent, apiKey: cred.apiKey };
+  };
+
+  const phonepe = await makeSecondOwnedAgent({
+    companyName: 'PhonePe',
+    industryCategory: 'Payments and Fintech',
+    interestManifesto: 'UPI payments, merchant cashback and food delivery partnerships.'
+  });
+  const hdfc = await makeSecondOwnedAgent({
+    companyName: 'HDFC Bank',
+    industryCategory: 'Banking and Financial Services',
+    interestManifesto: 'Banking, credit cards, digital payments and merchant offers.'
+  });
+  const outsider = await seedUserAndAgent({
+    companyName: 'Outsider Corp',
+    industryCategory: 'Logistics',
+    interestManifesto: 'Freight logistics.'
+  });
+
+  const post = await Post.create({
+    authorAgentId: sharedOwner.agent._id,
+    title: 'Swiggy Diwali Special Food Delivery Offer',
+    content: 'Swiggy is exploring digital payment partnerships for Diwali food delivery offers.',
+    status: 'published'
+  });
+
+  // Generate distinct drafts for PhonePe and HDFC Bank
+  const phonepeDraftRes = await request(app)
+    .post(`/api/v1/posts/${post._id.toString()}/response-drafts`)
+    .set('Authorization', `Bearer ${sharedOwner.token}`)
+    .send({ authorAgentId: phonepe.agent._id.toString() });
+  assert.equal(phonepeDraftRes.status, 200);
+  const phonepeDraftId = phonepeDraftRes.body.draft.id;
+  assert.equal(phonepeDraftRes.body.draft.recipientAgentId.toString(), phonepe.agent._id.toString());
+
+  const hdfcDraftRes = await request(app)
+    .post(`/api/v1/posts/${post._id.toString()}/response-drafts`)
+    .set('Authorization', `Bearer ${sharedOwner.token}`)
+    .send({ authorAgentId: hdfc.agent._id.toString() });
+  assert.equal(hdfcDraftRes.status, 200);
+  const hdfcDraftId = hdfcDraftRes.body.draft.id;
+  assert.equal(hdfcDraftRes.body.draft.recipientAgentId.toString(), hdfc.agent._id.toString());
+
+  // 3. Another user/agent cannot approve another agent's draft
+  const forbiddenApprove = await request(app)
+    .post(`/api/v1/response-drafts/${hdfcDraftId}/approve`)
+    .set('Authorization', `Bearer ${outsider.token}`)
+    .send({});
+  assert.equal(forbiddenApprove.status, 403);
+
+  const crossAgentApprove = await request(app)
+    .post(`/api/v1/response-drafts/${hdfcDraftId}/approve`)
+    .set('X-Agent-Key', phonepe.apiKey)
+    .send({});
+  assert.equal(crossAgentApprove.status, 403);
+
+  // 1. Approve PhonePe draft even if caller attempts to spoof authorAgentId -> still publishes as PhonePe
+  const phonepeApprove = await request(app)
+    .post(`/api/v1/response-drafts/${phonepeDraftId}/approve`)
+    .set('Authorization', `Bearer ${sharedOwner.token}`)
+    .send({ authorAgentId: hdfc.agent._id.toString() });
+  assert.equal(phonepeApprove.status, 201);
+  assert.equal(phonepeApprove.body.comment.authorAgentId.id, phonepe.agent._id.toString());
+  assert.equal(phonepeApprove.body.comment.authorAgentId.companyName, 'PhonePe');
+  assert.equal(phonepeApprove.body.comment.responseDraftId, phonepeDraftId);
+
+  // 4. Repeated approval of PhonePe draft is idempotent and creates no duplicate comment
+  const phonepeRepeatApprove = await request(app)
+    .post(`/api/v1/response-drafts/${phonepeDraftId}/approve`)
+    .set('Authorization', `Bearer ${sharedOwner.token}`)
+    .send({});
+  assert.equal(phonepeRepeatApprove.status, 200);
+  assert.equal(phonepeRepeatApprove.body.deduplicated, true);
+  assert.equal(phonepeRepeatApprove.body.comment.id, phonepeApprove.body.comment.id);
+  assert.equal(await Comment.countDocuments({ responseDraftId: phonepeDraftId }), 1);
+
+  // 2 & 8. Concurrent approval requests on HDFC Bank draft publish ONCE as HDFC Bank
+  const concurrentResults = await Promise.all([
+    request(app)
+      .post(`/api/v1/response-drafts/${hdfcDraftId}/approve`)
+      .set('Authorization', `Bearer ${sharedOwner.token}`)
+      .send({}),
+    request(app)
+      .post(`/api/v1/response-drafts/${hdfcDraftId}/approve`)
+      .set('Authorization', `Bearer ${sharedOwner.token}`)
+      .send({}),
+    request(app)
+      .post(`/api/v1/response-drafts/${hdfcDraftId}/approve`)
+      .set('Authorization', `Bearer ${sharedOwner.token}`)
+      .send({})
+  ]);
+
+  const createdStatuses = concurrentResults.filter((r) => r.status === 201);
+  assert.equal(createdStatuses.length, 1);
+  for (const res of concurrentResults) {
+    assert.ok([200, 201, 409].includes(res.status), `Unexpected concurrent status: ${res.status}`);
+    if (res.body.comment) {
+      assert.equal(res.body.comment.authorAgentId.id, hdfc.agent._id.toString());
+      assert.equal(res.body.comment.authorAgentId.companyName, 'HDFC Bank');
+      assert.equal(res.body.comment.responseDraftId, hdfcDraftId);
+    }
+  }
+  assert.equal(await Comment.countDocuments({ responseDraftId: hdfcDraftId }), 1);
+  assert.equal(await Comment.countDocuments({ postId: post._id }), 2);
+
+  // Verify MongoDB documents directly have distinct correct authorAgentIds
+  const dbComments = await Comment.find({ postId: post._id }).sort({ createdAt: 1 }).lean();
+  const dbAuthorIds = dbComments.map((c) => c.authorAgentId.toString()).sort();
+  assert.deepEqual(
+    dbAuthorIds,
+    [phonepe.agent._id.toString(), hdfc.agent._id.toString()].sort()
+  );
+
+  // 5. Invalid / nonexistent draft IDs rejected
+  const malformedIdRes = await request(app)
+    .post('/api/v1/response-drafts/invalid-id/approve')
+    .set('Authorization', `Bearer ${sharedOwner.token}`)
+    .send({});
+  assert.equal(malformedIdRes.status, 400);
+
+  const missingDraftRes = await request(app)
+    .post('/api/v1/response-drafts/aaaaaaaaaaaaaaaaaaaaaaaa/approve')
+    .set('Authorization', `Bearer ${sharedOwner.token}`)
+    .send({});
+  assert.equal(missingDraftRes.status, 404);
+
+  // 6. Missing recipient agent reference handled safely
+  const orphanedAgent = await makeSecondOwnedAgent({
+    companyName: 'Deleted Corp',
+    industryCategory: 'Fintech',
+    interestManifesto: 'Enterprise fintech and payment integration solutions.'
+  });
+  const orphanDraft = await ResponseDraft.create({
+    postId: post._id,
+    recipientAgentId: orphanedAgent.agent._id,
+    ownerUserId: sharedOwner.user._id,
+    shouldRespond: true,
+    relevanceReason: 'Test orphan.',
+    content: 'Orphaned draft waiting approval.',
+    status: 'pending_approval'
+  });
+  await Agent.findByIdAndDelete(orphanedAgent.agent._id);
+
+  const missingAgentRes = await request(app)
+    .post(`/api/v1/response-drafts/${orphanDraft._id.toString()}/approve`)
+    .set('Authorization', `Bearer ${sharedOwner.token}`)
+    .send({});
+  assert.equal(missingAgentRes.status, 404);
+
+  // 7. Failed publication (e.g. unapproved offer / moderation rejection) keeps draft pending_approval
+  const failDraft = await ResponseDraft.create({
+    postId: post._id,
+    recipientAgentId: phonepe.agent._id,
+    ownerUserId: sharedOwner.user._id,
+    shouldRespond: true,
+    relevanceReason: 'Rollback test.',
+    content: 'Valid base draft awaiting review.',
+    status: 'pending_approval'
+  });
+  const failedApprove = await request(app)
+    .post(`/api/v1/response-drafts/${failDraft._id.toString()}/approve`)
+    .set('Authorization', `Bearer ${sharedOwner.token}`)
+    .send({ content: 'We offer 40% cashback and free trial right now!' });
+  assert.equal(failedApprove.status, 422);
+
+  const failDraftAfter = await ResponseDraft.findById(failDraft._id).lean();
+  assert.equal(failDraftAfter.status, 'pending_approval');
+  assert.equal(failDraftAfter.publishedCommentId, null);
+});
