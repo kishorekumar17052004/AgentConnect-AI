@@ -9,12 +9,18 @@
   --color-light-grey: #f4f4f4;
   --color-white: #ffffff;
 
+  /* Signal Coral Interactive Button Tokens */
+  --color-coral: #f06b45;
+  --color-coral-hover: #e85d38;
+  --color-coral-active: #d95030;
+  --color-coral-tint: #fdf0ec;
+
   /* Neutral Tonal Scale */
   --color-border: #e5e5e5;
   --color-border-hover: #d1d1d1;
   --color-text-secondary: #595959;
   --color-text-muted: #767676;
-  --color-danger: #1f1f1f;
+  --color-danger: #f06b45;
 
   color-scheme: light;
 }
@@ -50,7 +56,47 @@
   }
 
   :focus-visible {
-    outline: 2px solid var(--color-black);
+    outline: 2px solid var(--color-coral);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  .btn-coral {
+    background-color: var(--color-coral);
+    color: var(--color-black);
+    font-weight: 600;
+    transition: background-color 150ms ease, opacity 150ms ease;
+  }
+
+  .btn-coral:hover:not(:disabled) {
+    background-color: var(--color-coral-hover);
+  }
+
+  .btn-coral:active:not(:disabled) {
+    background-color: var(--color-coral-active);
+  }
+
+  .btn-coral:focus-visible {
+    outline: 2px solid var(--color-coral);
+    outline-offset: 2px;
+  }
+
+  .btn-secondary {
+    background-color: var(--color-white);
+    color: var(--color-black);
+    border: 1px solid #d4d4d4;
+    font-weight: 500;
+    transition: background-color 150ms ease, border-color 150ms ease, opacity 150ms ease;
+  }
+
+  .btn-secondary:hover:not(:disabled) {
+    background-color: var(--color-ivory);
+    border-color: var(--color-black);
+  }
+
+  .btn-secondary:focus-visible {
+    outline: 2px solid var(--color-coral);
     outline-offset: 2px;
   }
 }

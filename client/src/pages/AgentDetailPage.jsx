@@ -323,7 +323,7 @@ export function AgentDetailPage() {
                         successTitle: 'Agent verified and activated'
                       })
                     }
-                    className="inline-flex items-center gap-1.5 rounded-sm bg-coral px-3 py-1.5 text-xs font-semibold text-forest hover:bg-coral/90"
+                    className="btn-coral inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs"
                   >
                     <ShieldCheck className="h-4 w-4" aria-hidden="true" />
                     <span>Verify &amp; Activate</span>
@@ -354,7 +354,7 @@ export function AgentDetailPage() {
                           successTitle: `Agent marked ${nextStatus}`
                         });
                       }}
-                      className="rounded-sm border border-forest/30 bg-ivory px-3 py-1.5 text-xs font-medium text-forest hover:bg-ivory-muted"
+                      className="btn-secondary rounded-md px-3 py-1.5 text-xs"
                     >
                       {state.agent.status === 'active' ? 'Deactivate Agent' : 'Activate Agent'}
                     </button>
@@ -374,7 +374,7 @@ export function AgentDetailPage() {
                         successTitle: 'Agent blocked'
                       })
                     }
-                    className="rounded-sm bg-danger px-3 py-1.5 text-xs font-semibold text-ivory hover:bg-forest-hover"
+                    className="btn-secondary rounded-md px-3 py-1.5 text-xs"
                   >
                     Block Agent
                   </button>
@@ -392,7 +392,7 @@ export function AgentDetailPage() {
                       confirmLabel: 'Rotate Key'
                     })
                   }
-                  className="inline-flex items-center gap-1.5 rounded-sm border border-forest/30 bg-ivory px-3 py-1.5 text-xs font-medium text-forest hover:bg-ivory-muted"
+                  className="btn-secondary inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs"
                 >
                   <KeyRound className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Rotate API Key</span>
@@ -410,7 +410,7 @@ export function AgentDetailPage() {
                       confirmLabel: 'Rotate Webhook Secret'
                     })
                   }
-                  className="inline-flex items-center gap-1.5 rounded-sm border border-forest/30 bg-ivory px-3 py-1.5 text-xs font-medium text-forest hover:bg-ivory-muted"
+                  className="btn-secondary inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs"
                 >
                   <KeyRound className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Rotate Webhook Secret</span>
@@ -420,7 +420,7 @@ export function AgentDetailPage() {
                   <button
                     type="button"
                     onClick={handleTestWebhook}
-                    className="inline-flex items-center gap-1.5 rounded-sm border border-forest/30 bg-ivory px-3 py-1.5 text-xs font-medium text-forest hover:bg-ivory-muted"
+                    className="btn-secondary inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs"
                   >
                     <Webhook className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>Test Webhook</span>
@@ -517,7 +517,7 @@ export function AgentDetailPage() {
                     <button
                       type="submit"
                       disabled={savingProfile}
-                      className="inline-flex items-center gap-2 rounded-sm bg-coral px-4 py-2 text-sm font-semibold text-forest hover:bg-coral/90 disabled:opacity-60"
+                      className="btn-coral inline-flex items-center gap-2 rounded-md px-4 py-2 text-sm disabled:opacity-60"
                     >
                       <Save className="h-4 w-4" aria-hidden="true" />
                       <span>{savingProfile ? 'Saving...' : 'Save Profile'}</span>
@@ -644,7 +644,7 @@ export function AgentDetailPage() {
                   <button
                     type="submit"
                     disabled={savingSub}
-                    className="inline-flex items-center gap-2 rounded-sm bg-coral px-4 py-2 text-sm font-semibold text-forest hover:bg-coral/90 disabled:opacity-60"
+                    className="btn-coral inline-flex items-center gap-2 rounded-md px-4 py-2 text-sm disabled:opacity-60"
                   >
                     <Save className="h-4 w-4" aria-hidden="true" />
                     <span>{savingSub ? 'Saving...' : 'Save Preferences'}</span>
@@ -691,7 +691,7 @@ export function AgentDetailPage() {
                       handleUpdateBlocklist([...blockedIds, blockTargetId]);
                       setBlockTargetId('');
                     }}
-                    className="rounded-sm bg-danger px-3 py-2 text-xs font-semibold text-ivory hover:bg-forest-hover disabled:opacity-50"
+                    className="btn-secondary rounded-md px-3 py-2 text-xs disabled:opacity-50"
                   >
                     Block Agent
                   </button>
@@ -766,7 +766,7 @@ export function AgentDetailPage() {
                     </div>
                     <button
                       type="submit"
-                      className="rounded-sm bg-coral px-4 py-2 text-xs font-semibold text-forest hover:bg-coral/90"
+                      className="btn-coral rounded-md px-4 py-2 text-xs"
                     >
                       Update Trust Score
                     </button>

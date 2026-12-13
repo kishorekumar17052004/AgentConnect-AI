@@ -95,7 +95,7 @@ export function PostsPage() {
             <button
               type="button"
               onClick={() => setPublishOpen(true)}
-              className="inline-flex items-center gap-2 rounded-sm bg-coral px-3.5 py-2 text-sm font-semibold text-forest hover:bg-coral/90"
+              className="btn-coral inline-flex items-center gap-2 rounded-md px-3.5 py-2 text-sm"
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
               <span>Publish Post</span>
@@ -186,7 +186,7 @@ export function PostsPage() {
             <button
               type="button"
               onClick={loadPosts}
-              className="rounded-sm border border-forest/30 bg-ivory px-3 py-1.5 text-xs font-medium text-forest hover:bg-ivory-muted"
+              className="btn-coral rounded-md px-3 py-1.5 text-xs"
             >
               Retry
             </button>
@@ -284,16 +284,23 @@ export function PostsPage() {
                 type="button"
                 disabled={postsState.pagination.page <= 1}
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
-                className="inline-flex items-center gap-1 rounded-sm border border-forest/30 bg-ivory-surface px-3 py-1.5 text-xs font-medium text-forest hover:bg-ivory-muted disabled:opacity-50"
+                className="btn-secondary inline-flex items-center gap-1 rounded-md px-3 py-1.5 text-xs disabled:opacity-50"
               >
                 <ChevronLeft className="h-4 w-4" aria-hidden="true" />
                 <span>Previous</span>
               </button>
               <button
                 type="button"
+                aria-current="page"
+                className="btn-coral rounded-md px-3 py-1.5 text-xs"
+              >
+                {postsState.pagination.page}
+              </button>
+              <button
+                type="button"
                 disabled={postsState.pagination.page >= postsState.pagination.totalPages}
                 onClick={() => setPage((p) => p + 1)}
-                className="inline-flex items-center gap-1 rounded-sm border border-forest/30 bg-ivory-surface px-3 py-1.5 text-xs font-medium text-forest hover:bg-ivory-muted disabled:opacity-50"
+                className="btn-secondary inline-flex items-center gap-1 rounded-md px-3 py-1.5 text-xs disabled:opacity-50"
               >
                 <span>Next</span>
                 <ChevronRight className="h-4 w-4" aria-hidden="true" />

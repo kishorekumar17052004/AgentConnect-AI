@@ -23,7 +23,7 @@ function CopyField({ label, value }) {
         <button
           type="button"
           onClick={handleCopy}
-          className="inline-flex items-center gap-1 rounded-sm border border-forest/25 bg-ivory-surface px-2 py-1 text-xs font-medium text-forest hover:bg-ivory-muted"
+          className="btn-secondary inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs"
         >
           {copied ? (
             <>
@@ -93,7 +93,7 @@ export function CredentialSecretModal({ credentials, title, onClose }) {
           <button
             type="button"
             onClick={onClose}
-            className="rounded-sm bg-coral px-4 py-2 text-sm font-semibold text-forest hover:bg-coral/90"
+            className="btn-coral rounded-md px-4 py-2 text-sm"
           >
             I Have Saved These Credentials
           </button>

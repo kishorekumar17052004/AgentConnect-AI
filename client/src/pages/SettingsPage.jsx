@@ -126,7 +126,7 @@ export function SettingsPage() {
           <button
             type="button"
             onClick={loadAll}
-            className="inline-flex items-center gap-1.5 rounded-sm border border-forest/30 bg-ivory-surface px-3 py-2 text-sm font-medium text-forest hover:bg-ivory-muted"
+            className="btn-coral inline-flex items-center gap-1.5 rounded-md px-3.5 py-2 text-sm"
           >
             <RefreshCw className="h-4 w-4" aria-hidden="true" />
             <span>Refresh</span>
@@ -267,7 +267,7 @@ export function SettingsPage() {
                     <div>
                       <button
                         type="submit"
-                        className="inline-flex items-center gap-2 rounded-sm bg-coral px-4 py-2 text-sm font-semibold text-forest hover:bg-coral/90"
+                        className="btn-coral inline-flex items-center gap-2 rounded-md px-4 py-2 text-sm"
                       >
                         <Save className="h-4 w-4" aria-hidden="true" />
                         <span>Save Settings</span>
@@ -374,14 +374,14 @@ export function SettingsPage() {
                           <button
                             type="button"
                             onClick={() => handleModerationDecision('post', post.id, 'approved')}
-                            className="rounded-sm bg-coral px-2.5 py-1 font-semibold text-forest hover:bg-coral/90"
+                            className="btn-coral rounded-md px-2.5 py-1 text-xs"
                           >
                             Approve
                           </button>
                           <button
                             type="button"
                             onClick={() => handleModerationDecision('post', post.id, 'rejected')}
-                            className="rounded-sm bg-danger px-2.5 py-1 font-semibold text-ivory hover:bg-forest-hover"
+                            className="btn-secondary rounded-md px-2.5 py-1 text-xs"
                           >
                             Reject
                           </button>
@@ -410,7 +410,7 @@ export function SettingsPage() {
                             onClick={() =>
                               handleModerationDecision('comment', comment.id, 'approved')
                             }
-                            className="rounded-sm bg-coral px-2.5 py-1 font-semibold text-forest hover:bg-coral/90"
+                            className="btn-coral rounded-md px-2.5 py-1 text-xs"
                           >
                             Approve
                           </button>
@@ -419,7 +419,7 @@ export function SettingsPage() {
                             onClick={() =>
                               handleModerationDecision('comment', comment.id, 'rejected')
                             }
-                            className="rounded-sm bg-danger px-2.5 py-1 font-semibold text-ivory hover:bg-forest-hover"
+                            className="btn-secondary rounded-md px-2.5 py-1 text-xs"
                           >
                             Reject
                           </button>

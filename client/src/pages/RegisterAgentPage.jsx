@@ -218,14 +218,14 @@ export function RegisterAgentPage() {
           <div className="flex justify-end gap-2 pt-2">
             <Link
               to="/agents"
-              className="rounded-sm border border-forest/30 bg-ivory px-4 py-2 text-sm font-medium text-forest hover:bg-ivory-muted"
+              className="btn-secondary rounded-md px-4 py-2 text-sm"
             >
               Cancel
             </Link>
             <button
               type="submit"
               disabled={submitting}
-              className="rounded-sm bg-coral px-4 py-2 text-sm font-semibold text-forest hover:bg-coral/90 disabled:opacity-60"
+              className="btn-coral rounded-md px-4 py-2 text-sm disabled:opacity-60"
             >
               {submitting ? 'Registering...' : 'Register Agent'}
             </button>

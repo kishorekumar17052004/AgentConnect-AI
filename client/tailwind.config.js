@@ -4,7 +4,7 @@ export default {
   theme: {
     extend: {
       colors: {
-        /* Reference Minimalist Neutral Palette */
+        /* Reference Minimalist Neutral Palette + Signal Coral Primary CTA */
         ink: 'var(--color-black)',
         'soft-ivory': 'var(--color-ivory)',
         'light-grey': 'var(--color-light-grey)',
@@ -16,14 +16,21 @@ export default {
         'ink-secondary': 'var(--color-text-secondary)',
         'ink-muted': 'var(--color-text-muted)',
 
-        /* Preserved semantic aliases strictly bound to the neutral palette */
-        primary: 'var(--color-black)',
+        coral: {
+          DEFAULT: 'var(--color-coral)',
+          hover: 'var(--color-coral-hover)',
+          active: 'var(--color-coral-active)',
+          tint: 'var(--color-coral-tint)'
+        },
+
+        /* Preserved semantic aliases strictly bound to brand palette */
+        primary: 'var(--color-coral)',
         navy: 'var(--color-black)',
         success: 'var(--color-black)',
         warning: 'var(--color-black)',
         danger: 'var(--color-danger)',
 
-        /* Temporary Phase-2 bridge aliases for pages awaiting Phases 3–9 */
+        /* Consistent neutral/coral bridge aliases */
         ivory: {
           DEFAULT: 'var(--color-ivory)',
           surface: 'var(--color-white)',
@@ -35,10 +42,6 @@ export default {
           elevated: '#2A2A2A',
           hover: '#303030',
           muted: 'var(--color-text-secondary)'
-        },
-        coral: {
-          DEFAULT: 'var(--color-light-grey)',
-          tint: 'var(--color-ivory)'
         }
       },
       fontFamily: {

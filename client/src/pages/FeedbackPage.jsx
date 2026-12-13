@@ -206,7 +206,7 @@ export function FeedbackPage() {
               loadBaseData();
               if (selectedAgentId) loadAgentInsights(selectedAgentId);
             }}
-            className="inline-flex items-center gap-1.5 rounded-sm border border-forest/30 bg-ivory-surface px-3 py-2 text-sm font-medium text-forest hover:bg-ivory-muted"
+            className="btn-coral inline-flex items-center gap-1.5 rounded-md px-3.5 py-2 text-sm"
           >
             <RefreshCw className="h-4 w-4" aria-hidden="true" />
             <span>Refresh</span>
@@ -255,7 +255,7 @@ export function FeedbackPage() {
                 <button
                   type="button"
                   onClick={handleGenerateProposal}
-                  className="inline-flex items-center gap-1.5 rounded-sm bg-coral px-3.5 py-2 text-sm font-semibold text-forest hover:bg-coral/90"
+                  className="btn-coral inline-flex items-center gap-1.5 rounded-md px-3.5 py-2 text-sm"
                 >
                   <Sparkles className="h-4 w-4" aria-hidden="true" />
                   <span>Generate Preference Proposal</span>
@@ -424,7 +424,7 @@ export function FeedbackPage() {
                 <button
                   type="submit"
                   disabled={submitting || !selectedAgentId || !form.postId}
-                  className="rounded-sm bg-coral px-4 py-2 text-sm font-semibold text-forest hover:bg-coral/90 disabled:opacity-50"
+                  className="btn-coral rounded-md px-4 py-2 text-sm disabled:opacity-50"
                 >
                   {submitting ? 'Saving...' : 'Submit Feedback'}
                 </button>
@@ -490,7 +490,7 @@ export function FeedbackPage() {
                           <button
                             type="button"
                             onClick={() => setConfirmApply(rec)}
-                            className="inline-flex items-center gap-1 rounded-sm bg-coral px-2.5 py-1 text-xs font-semibold text-forest hover:bg-coral/90"
+                            className="btn-coral inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs"
                           >
                             <Check className="h-3.5 w-3.5" aria-hidden="true" />
                             <span>Approve &amp; Apply</span>
@@ -498,7 +498,7 @@ export function FeedbackPage() {
                           <button
                             type="button"
                             onClick={() => handleDismiss(rec.id)}
-                            className="inline-flex items-center gap-1 rounded-sm border border-forest/30 bg-ivory-surface px-2.5 py-1 text-xs font-medium text-forest hover:bg-ivory-muted"
+                            className="btn-secondary inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs"
                           >
                             <X className="h-3.5 w-3.5" aria-hidden="true" />
                             <span>Dismiss</span>

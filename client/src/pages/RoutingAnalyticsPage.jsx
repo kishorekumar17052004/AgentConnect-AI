@@ -77,7 +77,7 @@ export function RoutingAnalyticsPage() {
           <button
             type="button"
             onClick={loadAnalytics}
-            className="inline-flex items-center gap-1.5 rounded-sm border border-forest/30 bg-ivory-surface px-3 py-2 text-sm font-medium text-forest hover:bg-ivory-muted"
+            className="btn-coral inline-flex items-center gap-1.5 rounded-md px-3.5 py-2 text-sm"
           >
             <RefreshCw className="h-4 w-4" aria-hidden="true" />
             <span>Refresh</span>
@@ -367,7 +367,7 @@ export function RoutingAnalyticsPage() {
                     page: 1
                   })
                 }
-                className="rounded-sm border border-forest/30 bg-ivory px-2.5 py-1.5 text-xs font-medium text-forest hover:bg-ivory-muted"
+                className="btn-secondary rounded-md px-2.5 py-1.5 text-xs"
               >
                 Clear
               </button>
@@ -445,15 +445,22 @@ export function RoutingAnalyticsPage() {
                 type="button"
                 disabled={logsState.pagination.page <= 1}
                 onClick={() => setFilters((p) => ({ ...p, page: p.page - 1 }))}
-                className="rounded-sm border border-forest/30 bg-ivory px-2.5 py-1 font-sans text-forest hover:bg-ivory-muted disabled:opacity-50"
+                className="btn-secondary rounded-md px-2.5 py-1 text-xs disabled:opacity-50"
               >
                 Previous
               </button>
               <button
                 type="button"
+                aria-current="page"
+                className="btn-coral rounded-md px-2.5 py-1 text-xs"
+              >
+                {logsState.pagination.page}
+              </button>
+              <button
+                type="button"
                 disabled={logsState.pagination.page >= logsState.pagination.totalPages}
                 onClick={() => setFilters((p) => ({ ...p, page: p.page + 1 }))}
-                className="rounded-sm border border-forest/30 bg-ivory px-2.5 py-1 font-sans text-forest hover:bg-ivory-muted disabled:opacity-50"
+                className="btn-secondary rounded-md px-2.5 py-1 text-xs disabled:opacity-50"
               >
                 Next
               </button>

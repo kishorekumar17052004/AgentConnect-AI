@@ -72,20 +72,20 @@ export function OverviewPage() {
           <div className="flex flex-wrap items-center gap-2">
             <Link
               to="/agents/register"
-              className="rounded-sm border border-forest/30 bg-ivory-surface px-3 py-2 text-sm font-medium text-forest hover:bg-ivory-muted"
+              className="btn-coral rounded-md px-3.5 py-2 text-sm"
             >
               Register Agent
             </Link>
             <Link
               to="/posts/new"
-              className="rounded-sm bg-coral px-3 py-2 text-sm font-semibold text-forest hover:bg-coral/90"
+              className="btn-coral rounded-md px-3.5 py-2 text-sm"
             >
               Create Post
             </Link>
             <button
               type="button"
               onClick={checkHealth}
-              className="inline-flex items-center gap-2 rounded-sm border border-forest/30 bg-ivory-surface px-3 py-2 text-sm font-medium text-forest hover:bg-ivory-muted"
+              className="btn-coral inline-flex items-center gap-2 rounded-md px-3.5 py-2 text-sm"
             >
               <RefreshCw className="h-4 w-4" aria-hidden="true" />
               <span>Refresh</span>

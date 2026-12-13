@@ -1,8 +1,10 @@
 import { useEffect } from 'react';
 import { AlertTriangle, X } from 'lucide-react';
+import { getButtonClasses } from './Button.jsx';
 
 /**
- * Minimalist accessible confirmation dialog in pure neutral White & Black palette.
+ * Accessible confirmation dialog using Signal Coral for primary/confirm actions
+ * and White/Ivory bordered styling for secondary cancel actions.
  */
 export function ConfirmModal({
   isOpen,
@@ -28,12 +30,6 @@ export function ConfirmModal({
 
   if (!isOpen) return null;
 
-  /* bg-danger resolves strictly to Black (#1F1F1F) via --color-danger */
-  const confirmClasses =
-    variant === 'danger'
-      ? 'bg-danger text-white hover:bg-[#333333] font-medium'
-      : 'bg-ink text-white hover:bg-[#333333] font-medium';
-
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-ink/50 p-4"
@@ -44,7 +40,7 @@ export function ConfirmModal({
       <div className="w-full max-w-md rounded-xl border border-border bg-white p-6 shadow-sm">
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <AlertTriangle className="h-5 w-5 shrink-0 text-ink" aria-hidden="true" />
+            <AlertTriangle className="h-5 w-5 shrink-0 text-coral" aria-hidden="true" />
             <h2 id="confirm-modal-title" className="text-base font-semibold text-ink">
               {title}
             </h2>
@@ -67,7 +63,7 @@ export function ConfirmModal({
             type="button"
             onClick={onCancel}
             disabled={isSubmitting}
-            className="rounded-lg border border-border bg-white px-4 py-2 text-xs font-medium text-ink hover:bg-light-grey"
+            className={getButtonClasses({ variant: 'secondary', size: 'md' })}
           >
             {cancelLabel}
           </button>
@@ -75,7 +71,10 @@ export function ConfirmModal({
             type="button"
             onClick={onConfirm}
             disabled={isSubmitting}
-            className={`rounded-lg px-4 py-2 text-xs disabled:opacity-60 ${confirmClasses}`}
+            className={getButtonClasses({
+              variant: variant === 'danger' ? 'danger' : 'primary',
+              size: 'md'
+            })}
           >
             {isSubmitting ? 'Processing...' : confirmLabel}
           </button>

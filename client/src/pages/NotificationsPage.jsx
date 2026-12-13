@@ -158,7 +158,7 @@ export function NotificationsPage() {
               type="button"
               onClick={handleMarkAllRead}
               disabled={busyId === 'all' || unreadCount === 0}
-              className="inline-flex items-center gap-1.5 rounded-sm border border-forest/30 bg-ivory-surface px-3 py-2 text-sm font-medium text-forest hover:bg-ivory-muted disabled:opacity-50"
+              className="btn-secondary inline-flex items-center gap-1.5 rounded-md px-3 py-2 text-sm disabled:opacity-50"
             >
               <CheckCheck className="h-4 w-4" aria-hidden="true" />
               <span>Mark All Read</span>
@@ -166,7 +166,7 @@ export function NotificationsPage() {
             <button
               type="button"
               onClick={loadNotifications}
-              className="inline-flex items-center gap-1.5 rounded-sm border border-forest/30 bg-ivory-surface px-3 py-2 text-sm font-medium text-forest hover:bg-ivory-muted"
+              className="btn-coral inline-flex items-center gap-1.5 rounded-md px-3.5 py-2 text-sm"
             >
               <RefreshCw className="h-4 w-4" aria-hidden="true" />
               <span>Refresh</span>
@@ -331,7 +331,7 @@ export function NotificationsPage() {
                           item.recipientAgentId ||
                           ''
                         }&notificationId=${item.id}`}
-                        className="rounded-sm border border-forest/30 bg-ivory px-3 py-1.5 text-xs font-medium text-forest hover:bg-ivory-muted"
+                        className="btn-secondary rounded-md px-3 py-1.5 text-xs"
                       >
                         Evaluate &amp; Draft
                       </Link>
@@ -341,7 +341,7 @@ export function NotificationsPage() {
                         type="button"
                         disabled={busyId === item.id}
                         onClick={() => handleMarkRead(item.id)}
-                        className="rounded-sm border border-forest/30 bg-ivory px-3 py-1.5 text-xs font-medium text-forest hover:bg-ivory-muted disabled:opacity-50"
+                        className="btn-secondary rounded-md px-3 py-1.5 text-xs disabled:opacity-50"
                       >
                         Mark Read
                       </button>
@@ -351,7 +351,7 @@ export function NotificationsPage() {
                         type="button"
                         disabled={busyId === item.id}
                         onClick={() => handleMarkEngaged(item.id)}
-                        className="rounded-sm bg-coral px-3 py-1.5 text-xs font-semibold text-forest hover:bg-coral/90 disabled:opacity-50"
+                        className="btn-coral rounded-md px-3 py-1.5 text-xs disabled:opacity-50"
                       >
                         Mark Engaged
                       </button>
@@ -361,7 +361,7 @@ export function NotificationsPage() {
                         type="button"
                         disabled={busyId === item.id}
                         onClick={() => handleRetry(item.id)}
-                        className="inline-flex items-center gap-1 rounded-sm bg-danger px-3 py-1.5 text-xs font-semibold text-ivory hover:bg-forest-hover disabled:opacity-50"
+                        className="btn-coral inline-flex items-center gap-1 rounded-md px-3 py-1.5 text-xs disabled:opacity-50"
                       >
                         <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                         <span>Retry Delivery</span>
@@ -409,15 +409,22 @@ export function NotificationsPage() {
               type="button"
               disabled={pagination.page <= 1}
               onClick={() => setFilters((prev) => ({ ...prev, page: prev.page - 1 }))}
-              className="rounded-sm border border-forest/30 bg-ivory-surface px-3 py-1.5 font-sans text-xs font-medium text-forest hover:bg-ivory-muted disabled:opacity-50"
+              className="btn-secondary rounded-md px-3 py-1.5 text-xs disabled:opacity-50"
             >
               Previous
             </button>
             <button
               type="button"
+              aria-current="page"
+              className="btn-coral rounded-md px-3 py-1.5 text-xs"
+            >
+              {pagination.page}
+            </button>
+            <button
+              type="button"
               disabled={pagination.page >= pagination.totalPages}
               onClick={() => setFilters((prev) => ({ ...prev, page: prev.page + 1 }))}
-              className="rounded-sm border border-forest/30 bg-ivory-surface px-3 py-1.5 font-sans text-xs font-medium text-forest hover:bg-ivory-muted disabled:opacity-50"
+              className="btn-secondary rounded-md px-3 py-1.5 text-xs disabled:opacity-50"
             >
               Next
             </button>

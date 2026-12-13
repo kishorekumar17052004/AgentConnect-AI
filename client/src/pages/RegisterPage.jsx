@@ -142,7 +142,7 @@ export function RegisterPage() {
           <button
             type="submit"
             disabled={submitting}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-sm bg-coral px-4 py-2.5 text-sm font-semibold text-forest hover:bg-coral/90 disabled:opacity-60"
+            className="btn-coral inline-flex w-full items-center justify-center gap-2 rounded-md px-4 py-2.5 text-sm disabled:opacity-60"
           >
             <UserPlus className="h-4 w-4" aria-hidden="true" />
             <span>{submitting ? 'Creating account...' : 'Create Account'}</span>

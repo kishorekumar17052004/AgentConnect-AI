@@ -16,7 +16,7 @@ export function NotFoundPage() {
         action={
           <Link
             to="/"
-            className="inline-flex items-center rounded-sm bg-coral px-3 py-1.5 text-sm font-semibold text-forest hover:bg-coral/90"
+            className="btn-coral inline-flex items-center rounded-md px-3 py-1.5 text-sm"
           >
             Back to Overview
           </Link>
