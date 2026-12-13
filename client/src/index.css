@@ -3,18 +3,50 @@
 @tailwind utilities;
 
 :root {
-  --color-canvas: #f8fafc;
-  --color-surface: #ffffff;
-  --color-navy: #0f172a;
-  --color-border: #e2e8f0;
+  /* Primitive Neural Editorial Palette */
+  --ne-ivory: #e9e2d0;
+  --ne-ivory-bright: #f4efe3;
+  --ne-ivory-recessed: #ddd4be;
+  --ne-ivory-border: #c8bfa8;
+
+  --ne-ink: #20251f;
+  --ne-ink-deep: #151914;
+  --ne-ink-muted: #485046;
+
+  --ne-coral: #f06b45;
+  --ne-coral-ink: #b33c1b;
+  --ne-coral-tint: #f7ddd1;
+
+  /* Semantic Design Tokens (Light / Warm Ivory Canvas) */
+  --color-canvas: var(--ne-ivory);
+  --color-surface: var(--ne-ivory-bright);
+  --color-surface-muted: var(--ne-ivory-recessed);
+  --color-navy: var(--ne-ink);
+  --color-border: var(--ne-ivory-border);
+  --color-border-strong: var(--ne-ink);
+
+  --color-primary: var(--ne-ink);
+  --color-success: #244a34;
+  --color-warning: #8f4719;
+  --color-danger: #a63418;
+
   color-scheme: light;
 }
 
 html.dark {
-  --color-canvas: #0b1120;
-  --color-surface: #111827;
-  --color-navy: #f1f5f9;
-  --color-border: #1e293b;
+  /* Inverted Forest Ink Studio Palette */
+  --color-canvas: #161a15;
+  --color-surface: #20251f;
+  --color-surface-muted: #293027;
+  --color-navy: #e9e2d0;
+  --color-border: #384036;
+  --color-border-strong: #c8bfa8;
+
+  --color-primary: #f06b45;
+  --color-success: #89b796;
+  --color-warning: #f09c6e;
+  --color-danger: #f06b45;
+
   color-scheme: dark;
 }
 
@@ -24,7 +56,14 @@ html.dark {
     background-color: var(--color-canvas);
     color: var(--color-navy);
     font-size: 14px;
-    line-height: 1.5;
+    line-height: 1.55;
+  }
+
+  h1,
+  h2,
+  h3,
+  .font-editorial {
+    font-family: 'Space Grotesk', Inter, ui-sans-serif, system-ui, sans-serif;
   }
 
   input,
@@ -32,15 +71,57 @@ html.dark {
   select {
     background-color: var(--color-surface);
     color: var(--color-navy);
+    border-color: var(--color-border);
   }
 
   :focus-visible {
-    outline: 2px solid #1d4ed8;
+    outline: 2px solid var(--ne-coral);
     outline-offset: 2px;
   }
 }
 
+/* Swiss architectural rule utilities */
+.ne-rule {
+  border-color: var(--color-border);
+}
+
+.ne-rule-strong {
+  border-color: var(--color-border-strong);
+}
+
+.ne-label {
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+/* Purposeful subtle neural pulse animation */
+@keyframes neEdgeFlow {
+  to {
+    stroke-dashoffset: -24;
+  }
+}
+
+.ne-edge-active {
+  stroke-dasharray: 6 6;
+  animation: neEdgeFlow 1.6s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ne-edge-active {
+    animation: none;
+  }
+}
+
+/* Harmonize neutral hover utilities with Ivory/Ink palette */
+html:not(.dark) .hover\:bg-slate-50:hover,
+html:not(.dark) .hover\:bg-slate-100:hover {
+  background-color: #ddd4be;
+}
+
 html.dark .hover\:bg-slate-50:hover,
 html.dark .hover\:bg-slate-100:hover {
-  background-color: #1e293b;
+  background-color: #293027;
 }

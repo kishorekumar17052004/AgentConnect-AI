@@ -5,17 +5,44 @@ export default {
   theme: {
     extend: {
       colors: {
-        primary: '#1D4ED8',
+        ivory: {
+          DEFAULT: '#E9E2D0',
+          bright: '#F4EFE3',
+          recessed: '#DDD4BE',
+          hairline: '#C8BFA8'
+        },
+        ink: {
+          DEFAULT: '#20251F',
+          deep: '#151914',
+          muted: '#485046',
+          subtle: '#646C61'
+        },
+        coral: {
+          DEFAULT: '#F06B45',
+          ink: '#B33C1B',
+          tint: '#F7DDD1'
+        },
+        /* Semantic tokens mapped strictly to tonal variations of Ivory, Forest Ink, and Signal Coral */
+        primary: 'var(--color-primary)',
         navy: 'var(--color-navy)',
         canvas: 'var(--color-canvas)',
         surface: 'var(--color-surface)',
+        'surface-muted': 'var(--color-surface-muted)',
         border: 'var(--color-border)',
-        success: '#15803D',
-        warning: '#B45309',
-        danger: '#B91C1C'
+        'border-strong': 'var(--color-border-strong)',
+        success: 'var(--color-success)',
+        warning: 'var(--color-warning)',
+        danger: 'var(--color-danger)'
       },
       fontFamily: {
-        sans: ['Inter', 'ui-sans-serif', 'system-ui', '-apple-system', 'sans-serif']
+        display: ['"Space Grotesk"', 'Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        sans: ['Inter', 'ui-sans-serif', 'system-ui', '-apple-system', 'sans-serif'],
+        mono: ['"IBM Plex Mono"', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace']
+      },
+      borderRadius: {
+        sm: '2px',
+        md: '4px',
+        lg: '6px'
       }
     }
   },

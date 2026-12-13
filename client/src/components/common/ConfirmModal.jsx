@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { AlertTriangle, X } from 'lucide-react';
 
 /**
- * Accessible confirmation dialog for destructive or security-sensitive actions.
+ * Accessible Neural Editorial confirmation dialog for destructive or security-sensitive actions.
  */
 export function ConfirmModal({
   isOpen,
@@ -30,43 +30,50 @@ export function ConfirmModal({
 
   const confirmClasses =
     variant === 'danger'
-      ? 'bg-danger text-white hover:bg-red-800'
-      : 'bg-primary text-white hover:bg-blue-700';
+      ? 'bg-danger text-ivory hover:bg-danger/90 font-semibold'
+      : 'bg-coral text-ink hover:bg-coral/90 font-semibold';
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-navy/60 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-ink-deep/75 p-4 backdrop-blur-[1px]"
       role="dialog"
       aria-modal="true"
       aria-labelledby="confirm-modal-title"
     >
-      <div className="w-full max-w-md rounded-lg border border-border bg-surface p-6 shadow-xl">
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex items-center gap-2.5">
-            <AlertTriangle className="h-5 w-5 shrink-0 text-warning" aria-hidden="true" />
-            <h2 id="confirm-modal-title" className="text-base font-semibold text-navy">
-              {title}
-            </h2>
-          </div>
+      <div className="w-full max-w-md rounded-sm border border-border-strong/30 bg-surface p-6 shadow-2xl">
+        <div className="mb-2 flex items-center justify-between">
+          <span className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-coral-ink dark:text-coral">
+            Confirmation Required
+          </span>
           <button
             type="button"
             onClick={onCancel}
             disabled={isSubmitting}
             aria-label="Close confirmation dialog"
-            className="rounded-md p-1 text-slate-500 hover:bg-slate-100 hover:text-navy"
+            className="rounded-sm p-1 text-ink-muted hover:bg-surface-muted hover:text-navy dark:text-ivory/75"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
 
-        <p className="mt-3 text-sm text-slate-600">{message}</p>
+        <div className="flex items-start gap-2.5 border-t border-border pt-4">
+          <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-coral-ink dark:text-coral" aria-hidden="true" />
+          <div>
+            <h2 id="confirm-modal-title" className="font-display text-lg font-semibold text-navy">
+              {title}
+            </h2>
+            <p className="mt-2 text-sm leading-relaxed text-ink-muted dark:text-ivory/75">
+              {message}
+            </p>
+          </div>
+        </div>
 
-        <div className="mt-6 flex justify-end gap-2">
+        <div className="mt-6 flex justify-end gap-2 border-t border-border pt-4">
           <button
             type="button"
             onClick={onCancel}
             disabled={isSubmitting}
-            className="rounded-md border border-border bg-surface px-3.5 py-2 text-sm font-medium text-navy hover:bg-slate-50"
+            className="rounded-sm border border-border bg-surface px-4 py-2 font-mono text-xs font-medium uppercase tracking-wider text-navy hover:bg-surface-muted"
           >
             {cancelLabel}
           </button>
@@ -74,7 +81,7 @@ export function ConfirmModal({
             type="button"
             onClick={onConfirm}
             disabled={isSubmitting}
-            className={`rounded-md px-3.5 py-2 text-sm font-medium disabled:opacity-60 ${confirmClasses}`}
+            className={`rounded-sm px-4 py-2 font-mono text-xs uppercase tracking-wider disabled:opacity-60 ${confirmClasses}`}
           >
             {isSubmitting ? 'Processing...' : confirmLabel}
           </button>
