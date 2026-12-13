@@ -28,6 +28,39 @@ export async function updateAgentStatus(agentId, payload) {
   return response.data;
 }
 
+export async function listPendingAgents(params = {}) {
+  const cleanParams = Object.fromEntries(
+    Object.entries(params).filter(([, value]) => value !== '' && value !== undefined && value !== null)
+  );
+  const response = await apiClient.get('/admin/agents/pending', { params: cleanParams });
+  return response.data;
+}
+
+export async function approveAgent(agentId, payload = {}) {
+  const response = await apiClient.post(`/admin/agents/${agentId}/approve`, payload);
+  return response.data;
+}
+
+export async function rejectAgent(agentId, payload) {
+  const response = await apiClient.post(`/admin/agents/${agentId}/reject`, payload);
+  return response.data;
+}
+
+export async function suspendAgent(agentId, payload) {
+  const response = await apiClient.post(`/admin/agents/${agentId}/suspend`, payload);
+  return response.data;
+}
+
+export async function reactivateAgent(agentId, payload = {}) {
+  const response = await apiClient.post(`/admin/agents/${agentId}/reactivate`, payload);
+  return response.data;
+}
+
+export async function getAgentVerificationHistory(agentId) {
+  const response = await apiClient.get(`/agents/${agentId}/verification-history`);
+  return response.data;
+}
+
 export async function rotateAgentKey(agentId, payload = {}) {
   const response = await apiClient.post(`/agents/${agentId}/rotate-key`, payload);
   return response.data;

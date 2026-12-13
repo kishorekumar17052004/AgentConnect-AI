@@ -255,7 +255,7 @@ export function createNotificationService(config, deps = {}) {
 
     const [agents, subs] = await Promise.all([
       Agent.find({ _id: { $in: recipientIds } })
-        .select('_id ownerUserId companyName webhookUrl status')
+        .select('_id ownerUserId companyName webhookUrl status verificationStatus')
         .lean(),
       Subscription.find({ agentId: { $in: recipientIds } }).lean()
     ]);
@@ -273,7 +273,7 @@ export function createNotificationService(config, deps = {}) {
       if (agentId === authorAgentId) continue;
 
       const agent = agentMap.get(agentId);
-      if (!agent || agent.status !== 'active') continue;
+      if (!agent || agent.status !== 'active' || agent.verificationStatus !== 'verified') continue;
 
       const sub = subMap.get(agentId) || null;
       const channels = [];

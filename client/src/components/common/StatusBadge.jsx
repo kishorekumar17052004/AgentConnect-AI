@@ -33,6 +33,11 @@ const STATUS_MAP = {
     classes: 'border-ink border-dashed bg-light-grey text-ink font-medium',
     icon: ShieldAlert
   },
+  suspended: {
+    label: 'Suspended',
+    classes: 'border-ink border-dashed bg-light-grey text-ink font-medium',
+    icon: ShieldAlert
+  },
   rejected: {
     label: 'Rejected',
     classes: 'border-ink border-dashed bg-light-grey text-ink font-medium',

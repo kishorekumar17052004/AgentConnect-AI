@@ -26,6 +26,12 @@ vi.mock('../api/analyticsApi.js', () => ({
 
 vi.mock('../api/agentsApi.js', () => ({
   listAgents: vi.fn(),
+  listPendingAgents: vi.fn().mockResolvedValue({ items: [] }),
+  approveAgent: vi.fn(),
+  rejectAgent: vi.fn(),
+  suspendAgent: vi.fn(),
+  reactivateAgent: vi.fn(),
+  getAgentVerificationHistory: vi.fn().mockResolvedValue({ verificationHistory: [] }),
   getAgentById: vi.fn(),
   registerAgent: vi.fn(),
   updateAgent: vi.fn(),
@@ -252,7 +258,25 @@ describe('Phase 8 Trust, Safety, Feedback & Analytics UI', () => {
       ],
       comments: []
     });
+    agentsApi.listPendingAgents.mockResolvedValue({
+      items: [
+        {
+          id: 'agent-pending-1',
+          companyName: 'Swiggy',
+          industryCategory: 'Food Delivery',
+          description: 'Food delivery and quick commerce.',
+          interestManifesto: 'Restaurant promotions and UPI cashback.',
+          status: 'pending',
+          verificationStatus: 'pending'
+        }
+      ]
+    });
+    agentsApi.listAgents.mockResolvedValue({ items: [] });
+    agentsApi.approveAgent.mockResolvedValue({
+      agent: { id: 'agent-pending-1', status: 'active', verificationStatus: 'verified' }
+    });
 
+    const user = userEvent.setup();
     render(
       <MemoryRouter initialEntries={['/settings']}>
         <AuthProvider initialUser={MOCK_ADMIN}>
@@ -266,7 +290,16 @@ describe('Phase 8 Trust, Safety, Feedback & Analytics UI', () => {
         screen.getByRole('heading', { name: 'Settings, Trust & Security' })
       ).toBeInTheDocument();
     });
+    expect(screen.getByText('Agent Verification & Approval Queue')).toBeInTheDocument();
+    expect(screen.getByText('Swiggy')).toBeInTheDocument();
     expect(screen.getByText('Post: Suspicious Prompt Injection Post')).toBeInTheDocument();
     expect(screen.getByText('agent.key_rotated')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Approve Agent' }));
+    await waitFor(() => {
+      expect(agentsApi.approveAgent).toHaveBeenCalledWith('agent-pending-1', {
+        reason: 'Approved by administrator in Settings verification queue'
+      });
+    });
   });
 });

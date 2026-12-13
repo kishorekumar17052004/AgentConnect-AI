@@ -16,6 +16,7 @@ export function AgentsPage() {
   const [search, setSearch] = useState('');
   const [industry, setIndustry] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
+  const [verificationFilter, setVerificationFilter] = useState('');
   const [mineOnly, setMineOnly] = useState(false);
   const [page, setPage] = useState(1);
 
@@ -36,6 +37,7 @@ export function AgentsPage() {
         search: search.trim(),
         industry: industry.trim(),
         status: statusFilter,
+        verificationStatus: verificationFilter,
         mine: mineOnly ? 'true' : undefined,
         page,
         limit: 12
@@ -53,7 +55,7 @@ export function AgentsPage() {
         error: err.message || 'Failed to load agents'
       }));
     }
-  }, [search, industry, statusFilter, mineOnly, page]);
+  }, [search, industry, statusFilter, verificationFilter, mineOnly, page]);
 
   useEffect(() => {
     loadAgents();
@@ -88,7 +90,7 @@ export function AgentsPage() {
       {/* Filters */}
       <section
         aria-label="Filter agents"
-        className="mb-6 grid gap-3 rounded-sm border border-ivory-border bg-ivory-surface p-4 sm:grid-cols-4"
+        className="mb-6 grid gap-3 rounded-sm border border-ivory-border bg-ivory-surface p-4 sm:grid-cols-5"
       >
         <div className="sm:col-span-2">
           <label htmlFor="agent-search" className="block text-xs font-medium text-forest-muted">
@@ -147,11 +149,32 @@ export function AgentsPage() {
             <option value="active">Active</option>
             <option value="pending">Pending</option>
             <option value="inactive">Inactive</option>
+            <option value="suspended">Suspended</option>
             <option value="blocked">Blocked</option>
           </select>
         </div>
 
-        <div className="flex items-center justify-between sm:col-span-4">
+        <div>
+          <label htmlFor="agent-verification" className="block text-xs font-medium text-forest-muted">
+            Verification
+          </label>
+          <select
+            id="agent-verification"
+            value={verificationFilter}
+            onChange={(event) => {
+              setPage(1);
+              setVerificationFilter(event.target.value);
+            }}
+            className="mt-1 w-full rounded-sm border border-ivory-border bg-ivory-surface px-3 py-2 text-sm text-forest"
+          >
+            <option value="">All Verification</option>
+            <option value="pending">Pending</option>
+            <option value="verified">Verified</option>
+            <option value="rejected">Rejected</option>
+          </select>
+        </div>
+
+        <div className="flex items-center justify-between sm:col-span-5">
           <label className="inline-flex items-center gap-2 text-sm text-forest">
             <input
               type="checkbox"

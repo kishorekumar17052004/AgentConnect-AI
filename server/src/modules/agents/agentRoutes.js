@@ -89,6 +89,23 @@ export function createAgentRouter(
     }
   );
 
+  router.get(
+    '/:agentId/verification-history',
+    authenticateJwt,
+    validateRequest(agentIdParamSchema),
+    async (req, res, next) => {
+      try {
+        const result = await agentService.getVerificationHistory(
+          req.params.agentId,
+          req.user
+        );
+        res.status(200).json(result);
+      } catch (err) {
+        next(err);
+      }
+    }
+  );
+
   router.patch(
     '/:agentId/status',
     authenticateJwt,

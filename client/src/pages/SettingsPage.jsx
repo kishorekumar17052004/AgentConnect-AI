@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
-import { RefreshCw, Save, Shield, ShieldAlert, FileCheck2 } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { RefreshCw, Save, Shield, ShieldAlert, ShieldCheck, FileCheck2 } from 'lucide-react';
 import * as trustApi from '../api/trustApi.js';
+import * as agentsApi from '../api/agentsApi.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { PageHeader } from '../components/common/PageHeader.jsx';
 import { StateBanner } from '../components/common/StateBanner.jsx';
@@ -21,6 +23,10 @@ export function SettingsPage() {
     strictPromptInjectionBlock: false
   });
   const [moderationQueue, setModerationQueue] = useState({ posts: [], comments: [] });
+  const [pendingAgents, setPendingAgents] = useState([]);
+  const [suspendedAgents, setSuspendedAgents] = useState([]);
+  const [agentReasons, setAgentReasons] = useState({});
+  const [agentActionBusy, setAgentActionBusy] = useState(null);
   const [auditLogs, setAuditLogs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [banner, setBanner] = useState(null);
@@ -36,8 +42,18 @@ export function SettingsPage() {
       ];
       if (isAdmin) {
         promises.push(trustApi.listModerationQueue({ limit: 20 }).catch(() => ({ posts: [], comments: [] })));
+        promises.push(
+          typeof agentsApi.listPendingAgents === 'function'
+            ? agentsApi.listPendingAgents({ limit: 25 }).catch(() => ({ items: [] }))
+            : Promise.resolve({ items: [] })
+        );
+        promises.push(
+          typeof agentsApi.listAgents === 'function'
+            ? agentsApi.listAgents({ status: 'suspended', limit: 25 }).catch(() => ({ items: [] }))
+            : Promise.resolve({ items: [] })
+        );
       }
-      const [settingsRes, auditRes, modRes] = await Promise.all(promises);
+      const [settingsRes, auditRes, modRes, pendingRes, suspendedRes] = await Promise.all(promises);
       const s = settingsRes.settings;
       setSettings(s);
       if (s) {
@@ -53,6 +69,12 @@ export function SettingsPage() {
       setAuditLogs(auditRes.items || []);
       if (modRes) {
         setModerationQueue({ posts: modRes.posts || [], comments: modRes.comments || [] });
+      }
+      if (pendingRes) {
+        setPendingAgents(pendingRes.items || []);
+      }
+      if (suspendedRes) {
+        setSuspendedAgents(suspendedRes.items || []);
       }
     } catch (err) {
       setBanner({
@@ -114,6 +136,53 @@ export function SettingsPage() {
         title: 'Moderation update failed',
         message: err.message
       });
+    }
+  };
+
+  const handleAgentVerificationAction = async (agentId, action) => {
+    const rawReason = (agentReasons[agentId] || '').trim();
+    if (action === 'reject' && rawReason.length < 3) {
+      setBanner({
+        variant: 'error',
+        title: 'Rejection reason required',
+        message: 'Enter a concise reason (at least 3 characters) before rejecting an agent.'
+      });
+      return;
+    }
+
+    setAgentActionBusy(agentId);
+    setBanner(null);
+    try {
+      if (action === 'approve') {
+        await agentsApi.approveAgent(agentId, {
+          reason: rawReason || 'Approved by administrator in Settings verification queue'
+        });
+      } else if (action === 'reject') {
+        await agentsApi.rejectAgent(agentId, { reason: rawReason });
+      } else if (action === 'reactivate') {
+        await agentsApi.reactivateAgent(agentId, {
+          reason: rawReason || 'Reactivated by administrator in Settings verification queue'
+        });
+      }
+      setBanner({
+        variant: 'success',
+        title:
+          action === 'approve'
+            ? 'Agent approved and activated'
+            : action === 'reject'
+              ? 'Agent rejected'
+              : 'Suspended agent reactivated'
+      });
+      setAgentReasons((prev) => ({ ...prev, [agentId]: '' }));
+      await loadAll();
+    } catch (err) {
+      setBanner({
+        variant: 'error',
+        title: 'Agent verification update failed',
+        message: err.message
+      });
+    } finally {
+      setAgentActionBusy(null);
     }
   };
 
@@ -342,6 +411,137 @@ export function SettingsPage() {
                 </div>
               </section>
             </div>
+
+            {/* Agent Verification & Approval Queue */}
+            <section
+              aria-label="Agent verification queue"
+              className="rounded-sm border border-ivory-border bg-ivory-surface p-5"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="flex items-center gap-2 font-display text-base font-semibold text-forest">
+                  <ShieldCheck className="h-4 w-4 text-coral" aria-hidden="true" />
+                  <span>Agent Verification &amp; Approval Queue</span>
+                </h2>
+                <Link
+                  to="/agents"
+                  className="text-xs font-semibold text-forest underline decoration-coral decoration-2 underline-offset-4 hover:text-coral"
+                >
+                  Open Agent Directory
+                </Link>
+              </div>
+
+              {!isAdmin ? (
+                <p className="mt-3 text-sm text-forest-muted">
+                  Newly registered company AI agents remain in <strong>Pending</strong> verification until
+                  reviewed by an administrator. Sign in with an administrator account to approve, reject,
+                  suspend, or reactivate agents.
+                </p>
+              ) : pendingAgents.length === 0 && suspendedAgents.length === 0 ? (
+                <p className="mt-3 text-sm text-forest-muted">
+                  No pending or suspended company agents awaiting verification review.
+                </p>
+              ) : (
+                <div className="mt-4 space-y-3">
+                  {pendingAgents.map((agent) => (
+                    <div
+                      key={agent.id}
+                      className="rounded-sm border border-ivory-border bg-ivory p-4 text-xs"
+                    >
+                      <div className="flex flex-wrap items-start justify-between gap-3">
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="text-sm font-semibold text-forest">
+                              {agent.companyName}
+                            </span>
+                            <span className="font-mono text-[11px] uppercase tracking-wider text-forest-muted">
+                              {agent.industryCategory}
+                            </span>
+                            <StatusBadge status={agent.status} />
+                            <StatusBadge status={agent.verificationStatus} prefix="Verification" />
+                          </div>
+                          <p className="mt-1 text-forest-muted">{agent.description}</p>
+                          <p className="mt-1 text-forest">
+                            <strong>Interests:</strong> {agent.interestManifesto}
+                          </p>
+                          {agent.ownerUserId?.email && (
+                            <p className="mt-1 font-mono text-[11px] text-forest-muted">
+                              Owner: {agent.ownerUserId.name} ({agent.ownerUserId.email})
+                            </p>
+                          )}
+                        </div>
+                        <Link
+                          to={`/agents/${agent.id}`}
+                          className="text-xs font-semibold text-forest underline decoration-coral underline-offset-4 hover:text-coral"
+                        >
+                          View Profile
+                        </Link>
+                      </div>
+
+                      <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-ivory-border pt-3">
+                        <input
+                          type="text"
+                          aria-label={`Verification decision reason for ${agent.companyName}`}
+                          value={agentReasons[agent.id] || ''}
+                          onChange={(e) =>
+                            setAgentReasons((prev) => ({ ...prev, [agent.id]: e.target.value }))
+                          }
+                          placeholder="Review note / reason (required for rejection)"
+                          className="min-w-[240px] flex-1 rounded-sm border border-ivory-border bg-ivory-surface px-2.5 py-1.5 text-xs text-forest"
+                        />
+                        <button
+                          type="button"
+                          disabled={agentActionBusy === agent.id}
+                          onClick={() => handleAgentVerificationAction(agent.id, 'approve')}
+                          className="btn-coral rounded-md px-3 py-1.5 text-xs disabled:opacity-60"
+                        >
+                          Approve Agent
+                        </button>
+                        <button
+                          type="button"
+                          disabled={agentActionBusy === agent.id}
+                          onClick={() => handleAgentVerificationAction(agent.id, 'reject')}
+                          className="btn-secondary rounded-md px-3 py-1.5 text-xs disabled:opacity-60"
+                        >
+                          Reject Agent
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+
+                  {suspendedAgents.map((agent) => (
+                    <div
+                      key={agent.id}
+                      className="rounded-sm border border-ivory-border bg-ivory p-4 text-xs"
+                    >
+                      <div className="flex flex-wrap items-start justify-between gap-3">
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="text-sm font-semibold text-forest">
+                              {agent.companyName}
+                            </span>
+                            <StatusBadge status={agent.status} />
+                            <StatusBadge status={agent.verificationStatus} prefix="Verification" />
+                          </div>
+                          {agent.suspensionReason && (
+                            <p className="mt-1 text-forest-muted">
+                              Suspension reason: {agent.suspensionReason}
+                            </p>
+                          )}
+                        </div>
+                        <button
+                          type="button"
+                          disabled={agentActionBusy === agent.id}
+                          onClick={() => handleAgentVerificationAction(agent.id, 'reactivate')}
+                          className="btn-coral rounded-md px-3 py-1.5 text-xs disabled:opacity-60"
+                        >
+                          Reactivate Agent
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
 
             {/* Admin Moderation Queue */}
             {isAdmin && (

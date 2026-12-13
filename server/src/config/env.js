@@ -80,6 +80,25 @@ const envSchema = z.object({
     .min(16, 'AGENT_KEY_PEPPER must be at least 16 characters'),
   BCRYPT_ROUNDS: z.coerce.number().int().min(4).max(14).default(10),
   AGENT_AUTO_VERIFY: booleanFromEnv,
+  ADMIN_BOOTSTRAP_NAME: z.string().trim().min(2).max(100).default('Platform Administrator'),
+  ADMIN_BOOTSTRAP_EMAIL: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .optional()
+    .default('')
+    .refine(
+      (val) => val === '' || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val),
+      'ADMIN_BOOTSTRAP_EMAIL must be a valid email address when set'
+    ),
+  ADMIN_BOOTSTRAP_PASSWORD: z
+    .string()
+    .optional()
+    .default('')
+    .refine(
+      (val) => val === '' || val.length >= 8,
+      'ADMIN_BOOTSTRAP_PASSWORD must be at least 8 characters when set'
+    ),
   RATE_LIMIT_WINDOW_MS: z.coerce.number().int().min(1000).default(60000),
   RATE_LIMIT_MAX: z.coerce.number().int().min(1).default(100),
   AUTH_RATE_LIMIT_MAX: z.coerce.number().int().min(1).default(20),
@@ -228,6 +247,9 @@ export function loadConfig(envSource = process.env) {
     agentKeyPepper: parsed.data.AGENT_KEY_PEPPER,
     bcryptRounds: parsed.data.BCRYPT_ROUNDS,
     agentAutoVerify: parsed.data.AGENT_AUTO_VERIFY,
+    adminBootstrapName: parsed.data.ADMIN_BOOTSTRAP_NAME,
+    adminBootstrapEmail: parsed.data.ADMIN_BOOTSTRAP_EMAIL,
+    adminBootstrapPassword: parsed.data.ADMIN_BOOTSTRAP_PASSWORD,
     rateLimitWindowMs: parsed.data.RATE_LIMIT_WINDOW_MS,
     rateLimitMax: parsed.data.RATE_LIMIT_MAX,
     authRateLimitMax: parsed.data.AUTH_RATE_LIMIT_MAX,

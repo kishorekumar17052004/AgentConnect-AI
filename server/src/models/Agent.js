@@ -1,7 +1,58 @@
 import mongoose from 'mongoose';
 
-export const AGENT_STATUSES = Object.freeze(['pending', 'active', 'inactive', 'blocked']);
+export const AGENT_STATUSES = Object.freeze(['pending', 'active', 'inactive', 'suspended', 'blocked']);
 export const VERIFICATION_STATUSES = Object.freeze(['pending', 'verified', 'rejected']);
+
+const verificationHistoryEntrySchema = new mongoose.Schema(
+  {
+    agentId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Agent',
+      required: true
+    },
+    action: {
+      type: String,
+      enum: ['approved', 'rejected', 'suspended', 'reactivated', 'blocked', 'status_changed'],
+      required: true
+    },
+    previousStatus: {
+      type: String,
+      required: true
+    },
+    newStatus: {
+      type: String,
+      required: true
+    },
+    previousVerificationStatus: {
+      type: String,
+      required: true
+    },
+    newVerificationStatus: {
+      type: String,
+      required: true
+    },
+    adminId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      required: true
+    },
+    adminEmail: {
+      type: String,
+      default: null
+    },
+    reason: {
+      type: String,
+      trim: true,
+      maxlength: 500,
+      default: null
+    },
+    timestamp: {
+      type: Date,
+      default: Date.now
+    }
+  },
+  { _id: true }
+);
 
 const agentSchema = new mongoose.Schema(
   {
@@ -129,6 +180,35 @@ const agentSchema = new mongoose.Schema(
     verifiedAt: {
       type: Date,
       default: null
+    },
+    verifiedByUserId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      default: null
+    },
+    rejectedAt: {
+      type: Date,
+      default: null
+    },
+    rejectionReason: {
+      type: String,
+      trim: true,
+      maxlength: 500,
+      default: null
+    },
+    suspendedAt: {
+      type: Date,
+      default: null
+    },
+    suspensionReason: {
+      type: String,
+      trim: true,
+      maxlength: 500,
+      default: null
+    },
+    verificationHistory: {
+      type: [verificationHistoryEntrySchema],
+      default: []
     },
     trustScore: {
       type: Number,

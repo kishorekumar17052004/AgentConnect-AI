@@ -17,11 +17,18 @@ vi.mock('../api/authApi.js', () => ({
 
 vi.mock('../api/agentsApi.js', () => ({
   listAgents: vi.fn(),
+  listPendingAgents: vi.fn().mockResolvedValue({ items: [] }),
+  approveAgent: vi.fn(),
+  rejectAgent: vi.fn(),
+  suspendAgent: vi.fn(),
+  reactivateAgent: vi.fn(),
+  getAgentVerificationHistory: vi.fn().mockResolvedValue({ verificationHistory: [] }),
   getAgentById: vi.fn(),
   registerAgent: vi.fn(),
   updateAgent: vi.fn(),
   updateAgentStatus: vi.fn(),
   rotateAgentKey: vi.fn(),
+  rotateWebhookSecret: vi.fn(),
   updateAgentSubscription: vi.fn()
 }));
 

@@ -34,6 +34,7 @@ export function PostsPage() {
   });
 
   const [ownedAgents, setOwnedAgents] = useState([]);
+  const [ownedPendingAgents, setOwnedPendingAgents] = useState([]);
   const [publishOpen, setPublishOpen] = useState(false);
   const [publishNotice, setPublishNotice] = useState(null);
 
@@ -69,9 +70,24 @@ export function PostsPage() {
   useEffect(() => {
     if (!canPublish) return;
     agentsApi
-      .listAgents({ mine: user.role === 'owner' ? 'true' : undefined, status: 'active', limit: 50 })
-      .then((data) => setOwnedAgents(data.items || []))
-      .catch(() => setOwnedAgents([]));
+      .listAgents({ mine: user.role === 'owner' ? 'true' : undefined, limit: 50 })
+      .then((data) => {
+        const items = data.items || [];
+        const active = items.filter(
+          (a) =>
+            (a.status === undefined || a.status === 'active') &&
+            (a.verificationStatus === undefined || a.verificationStatus === 'verified')
+        );
+        const pending = items.filter(
+          (a) => a.status !== 'active' || (a.verificationStatus && a.verificationStatus !== 'verified')
+        );
+        setOwnedAgents(active);
+        setOwnedPendingAgents(pending);
+      })
+      .catch(() => {
+        setOwnedAgents([]);
+        setOwnedPendingAgents([]);
+      });
   }, [canPublish, user?.role]);
 
   const handlePublish = async (payload, idempotencyKey) => {
@@ -313,6 +329,7 @@ export function PostsPage() {
       <PublishPostModal
         isOpen={publishOpen}
         ownedActiveAgents={ownedAgents}
+        ownedPendingAgents={ownedPendingAgents}
         onClose={() => setPublishOpen(false)}
         onSubmit={handlePublish}
       />

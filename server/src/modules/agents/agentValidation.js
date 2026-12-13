@@ -96,6 +96,50 @@ export const updateAgentStatusSchema = {
     })
 };
 
+export const listPendingAgentsQuerySchema = {
+  query: z.object({
+    search: z.string().trim().max(120).optional(),
+    verificationStatus: z.enum(VERIFICATION_STATUSES).optional(),
+    status: z.enum(AGENT_STATUSES).optional(),
+    page: z.coerce.number().int().min(1).optional().default(1),
+    limit: z.coerce.number().int().min(1).max(100).optional().default(20)
+  })
+};
+
+export const approveAgentSchema = {
+  params: agentIdParamSchema.params,
+  body: z
+    .object({
+      reason: z.string().trim().max(500).optional()
+    })
+    .optional()
+    .default({})
+};
+
+export const rejectAgentSchema = {
+  params: agentIdParamSchema.params,
+  body: z.object({
+    reason: z.string().trim().min(3, 'Rejection reason must be at least 3 characters').max(500)
+  })
+};
+
+export const suspendAgentSchema = {
+  params: agentIdParamSchema.params,
+  body: z.object({
+    reason: z.string().trim().min(3, 'Suspension reason must be at least 3 characters').max(500)
+  })
+};
+
+export const reactivateAgentSchema = {
+  params: agentIdParamSchema.params,
+  body: z
+    .object({
+      reason: z.string().trim().max(500).optional()
+    })
+    .optional()
+    .default({})
+};
+
 export const updateSubscriptionSchema = {
   params: agentIdParamSchema.params,
   body: z.object({

@@ -6,12 +6,14 @@ import { createLogger } from './shared/logger.js';
 import { createApp } from './app.js';
 import { createSocketServer } from './modules/notifications/socketServer.js';
 import { createRoutingQueue } from './modules/routing/routingQueue.js';
+import { ensureBootstrapAdmin } from './modules/auth/adminBootstrap.js';
 
 async function startServer() {
   const config = loadConfig(process.env);
   const logger = createLogger({ level: config.logLevel, nodeEnv: config.nodeEnv });
 
   await connectDatabase(config.mongodbUri, logger);
+  await ensureBootstrapAdmin(config, logger);
 
   const httpServer = http.createServer();
   const socketServer = createSocketServer(httpServer, config, { logger });

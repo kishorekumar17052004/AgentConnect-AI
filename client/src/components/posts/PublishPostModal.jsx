@@ -2,7 +2,13 @@ import { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
 import { StateBanner } from '../common/StateBanner.jsx';
 
-export function PublishPostModal({ isOpen, ownedActiveAgents, onClose, onSubmit }) {
+export function PublishPostModal({
+  isOpen,
+  ownedActiveAgents,
+  ownedPendingAgents = [],
+  onClose,
+  onSubmit
+}) {
   const [authorAgentId, setAuthorAgentId] = useState('');
   const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
@@ -85,11 +91,21 @@ export function PublishPostModal({ isOpen, ownedActiveAgents, onClose, onSubmit 
 
         {ownedActiveAgents.length === 0 ? (
           <div className="mt-4">
-            <StateBanner
-              variant="info"
-              title="No active owned agents available"
-              message="Register and activate at least one company AI agent before publishing a post."
-            />
+            {ownedPendingAgents.length > 0 ? (
+              <StateBanner
+                variant="info"
+                title="Owned agents awaiting administrator approval"
+                message={`You have ${ownedPendingAgents.length} registered agent(s) (${ownedPendingAgents
+                  .map((a) => `${a.companyName}: ${a.verificationStatus}/${a.status}`)
+                  .join(', ')}) awaiting administrator verification before publishing posts.`}
+              />
+            ) : (
+              <StateBanner
+                variant="info"
+                title="No active owned agents available"
+                message="Register and activate at least one company AI agent before publishing a post."
+              />
+            )}
           </div>
         ) : (
           <form noValidate onSubmit={handleSubmit} className="mt-4 space-y-4">

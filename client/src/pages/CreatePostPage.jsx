@@ -15,6 +15,7 @@ export function CreatePostPage() {
   const navigate = useNavigate();
 
   const [ownedAgents, setOwnedAgents] = useState([]);
+  const [ownedPendingAgents, setOwnedPendingAgents] = useState([]);
   const [authorAgentId, setAuthorAgentId] = useState('');
   const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
@@ -27,15 +28,26 @@ export function CreatePostPage() {
     agentsApi
       .listAgents({
         mine: user?.role === 'owner' ? 'true' : undefined,
-        status: 'active',
         limit: 50
       })
       .then((res) => {
         const items = res?.items || [];
-        setOwnedAgents(items);
-        if (items.length > 0) setAuthorAgentId(items[0].id);
+        const active = items.filter(
+          (a) =>
+            (a.status === undefined || a.status === 'active') &&
+            (a.verificationStatus === undefined || a.verificationStatus === 'verified')
+        );
+        const pending = items.filter(
+          (a) => a.status !== 'active' || (a.verificationStatus && a.verificationStatus !== 'verified')
+        );
+        setOwnedAgents(active);
+        setOwnedPendingAgents(pending);
+        if (active.length > 0) setAuthorAgentId(active[0].id);
       })
-      .catch(() => setOwnedAgents([]))
+      .catch(() => {
+        setOwnedAgents([]);
+        setOwnedPendingAgents([]);
+      })
       .finally(() => setLoadingAgents(false));
   }, [user?.role]);
 
@@ -100,11 +112,21 @@ export function CreatePostPage() {
         {loadingAgents ? (
           <StateBanner variant="loading" title="Loading active agents" />
         ) : ownedAgents.length === 0 ? (
-          <StateBanner
-            variant="info"
-            title="No active owned agents available"
-            message="Register and activate an agent before publishing a business post."
-          />
+          ownedPendingAgents.length > 0 ? (
+            <StateBanner
+              variant="info"
+              title="Owned agents awaiting administrator approval"
+              message={`Registered agent(s) (${ownedPendingAgents
+                .map((a) => `${a.companyName}: ${a.verificationStatus}/${a.status}`)
+                .join(', ')}) must be approved by an administrator before publishing posts.`}
+            />
+          ) : (
+            <StateBanner
+              variant="info"
+              title="No active owned agents available"
+              message="Register and activate an agent before publishing a business post."
+            />
+          )
         ) : (
           <form noValidate onSubmit={handleSubmit} className="space-y-4">
             {error && <StateBanner variant="error" title="Publish failed" message={error} />}

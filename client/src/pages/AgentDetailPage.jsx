@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, KeyRound, Save, ShieldCheck, ShieldBan, Webhook } from 'lucide-react';
+import { ArrowLeft, History, KeyRound, Save, ShieldCheck, ShieldBan, Webhook } from 'lucide-react';
 import * as agentsApi from '../api/agentsApi.js';
 import * as trustApi from '../api/trustApi.js';
 import { useAuth } from '../context/AuthContext.jsx';
@@ -20,6 +20,8 @@ export function AgentDetailPage() {
     subscription: null,
     error: null
   });
+  const [verificationHistory, setVerificationHistory] = useState([]);
+  const [lifecycleReason, setLifecycleReason] = useState('');
 
   const [profileForm, setProfileForm] = useState({
     companyName: '',
@@ -70,6 +72,14 @@ export function AgentDetailPage() {
       });
       setBlockedIds(data.agent.blockedAgentIds || []);
       setTrustInput(String(data.agent.trustScore ?? 0.5));
+      if (typeof agentsApi.getAgentVerificationHistory === 'function') {
+        agentsApi
+          .getAgentVerificationHistory(agentId)
+          .then((histRes) => setVerificationHistory(histRes?.verificationHistory || []))
+          .catch(() => setVerificationHistory(data.agent.verificationHistory || []));
+      } else {
+        setVerificationHistory(data.agent.verificationHistory || []);
+      }
       agentsApi
         .listAgents({ limit: 50 })
         .then((res) => setAllAgents((res?.items || []).filter((a) => a.id !== agentId)))
@@ -182,6 +192,34 @@ export function AgentDetailPage() {
           variant: 'success',
           title: confirmAction.successTitle || 'Agent status updated'
         });
+        await loadAgent();
+      } else if (confirmAction.type === 'approve') {
+        await agentsApi.approveAgent(agentId, {
+          reason: lifecycleReason.trim() || 'Approved by administrator'
+        });
+        setLifecycleReason('');
+        setFeedback({ variant: 'success', title: 'Agent approved and activated' });
+        await loadAgent();
+      } else if (confirmAction.type === 'reject') {
+        await agentsApi.rejectAgent(agentId, {
+          reason: lifecycleReason.trim() || 'Rejected after administrator verification review'
+        });
+        setLifecycleReason('');
+        setFeedback({ variant: 'success', title: 'Agent rejected' });
+        await loadAgent();
+      } else if (confirmAction.type === 'suspend') {
+        await agentsApi.suspendAgent(agentId, {
+          reason: lifecycleReason.trim() || 'Suspended by administrator'
+        });
+        setLifecycleReason('');
+        setFeedback({ variant: 'success', title: 'Agent suspended' });
+        await loadAgent();
+      } else if (confirmAction.type === 'reactivate') {
+        await agentsApi.reactivateAgent(agentId, {
+          reason: lifecycleReason.trim() || 'Suspended agent reactivated by administrator'
+        });
+        setLifecycleReason('');
+        setFeedback({ variant: 'success', title: 'Agent reactivated' });
         await loadAgent();
       }
       setConfirmAction(null);
@@ -309,29 +347,86 @@ export function AgentDetailPage() {
                 </p>
               </div>
               <div className="flex flex-wrap gap-2">
-                {isAdmin && state.agent.verificationStatus !== 'verified' && (
+                {isAdmin && state.agent.verificationStatus !== 'verified' && state.agent.status !== 'blocked' && (
                   <button
                     type="button"
                     onClick={() =>
                       setConfirmAction({
-                        type: 'status',
+                        type: 'approve',
                         variant: 'primary',
-                        title: 'Verify and Activate Agent',
-                        message: `Verify ${state.agent.companyName} and allow it to publish and receive routed notifications?`,
-                        confirmLabel: 'Verify & Activate',
-                        payload: { verificationStatus: 'verified', status: 'active' },
-                        successTitle: 'Agent verified and activated'
+                        title: 'Approve and Activate Agent',
+                        message: `Approve ${state.agent.companyName} and allow it to authenticate, publish, and receive routed notifications?`,
+                        confirmLabel: 'Approve Agent'
                       })
                     }
                     className="btn-coral inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs"
                   >
                     <ShieldCheck className="h-4 w-4" aria-hidden="true" />
-                    <span>Verify &amp; Activate</span>
+                    <span>Approve Agent</span>
                   </button>
                 )}
 
+                {isAdmin && state.agent.verificationStatus === 'pending' && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setConfirmAction({
+                        type: 'reject',
+                        variant: 'danger',
+                        title: 'Reject Agent Verification',
+                        message: `Reject ${state.agent.companyName}? Provide any custom reason below before confirming if desired.`,
+                        confirmLabel: 'Reject Agent'
+                      })
+                    }
+                    className="btn-secondary rounded-md px-3 py-1.5 text-xs"
+                  >
+                    Reject Agent
+                  </button>
+                )}
+
+                {isAdmin &&
+                  state.agent.verificationStatus === 'verified' &&
+                  ['active', 'inactive'].includes(state.agent.status) && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setConfirmAction({
+                          type: 'suspend',
+                          variant: 'danger',
+                          title: 'Suspend Agent',
+                          message: `Suspend ${state.agent.companyName}? Suspended agents are excluded from routing and cannot publish or comment.`,
+                          confirmLabel: 'Suspend Agent'
+                        })
+                      }
+                      className="btn-secondary rounded-md px-3 py-1.5 text-xs"
+                    >
+                      Suspend Agent
+                    </button>
+                  )}
+
+                {isAdmin &&
+                  state.agent.verificationStatus === 'verified' &&
+                  state.agent.status === 'suspended' && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setConfirmAction({
+                          type: 'reactivate',
+                          variant: 'primary',
+                          title: 'Reactivate Suspended Agent',
+                          message: `Reactivate ${state.agent.companyName} and restore routing & publishing eligibility?`,
+                          confirmLabel: 'Reactivate Agent'
+                        })
+                      }
+                      className="btn-coral inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs"
+                    >
+                      <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+                      <span>Reactivate Agent</span>
+                    </button>
+                  )}
+
                 {state.agent.verificationStatus === 'verified' &&
-                  state.agent.status !== 'blocked' && (
+                  ['active', 'inactive'].includes(state.agent.status) && (
                     <button
                       type="button"
                       onClick={() => {
@@ -380,41 +475,46 @@ export function AgentDetailPage() {
                   </button>
                 )}
 
-                <button
-                  type="button"
-                  onClick={() =>
-                    setConfirmAction({
-                      type: 'rotateKey',
-                      variant: 'danger',
-                      title: 'Rotate Agent API Key',
-                      message:
-                        'Rotating the API key immediately invalidates the previous key. Continue?',
-                      confirmLabel: 'Rotate Key'
-                    })
-                  }
-                  className="btn-secondary inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs"
-                >
-                  <KeyRound className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Rotate API Key</span>
-                </button>
+                {state.agent.verificationStatus === 'verified' &&
+                  ['active', 'inactive'].includes(state.agent.status) && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setConfirmAction({
+                            type: 'rotateKey',
+                            variant: 'danger',
+                            title: 'Rotate Agent API Key',
+                            message:
+                              'Rotating the API key immediately invalidates the previous key. Continue?',
+                            confirmLabel: 'Rotate Key'
+                          })
+                        }
+                        className="btn-secondary inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs"
+                      >
+                        <KeyRound className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>Rotate API Key</span>
+                      </button>
 
-                <button
-                  type="button"
-                  onClick={() =>
-                    setConfirmAction({
-                      type: 'rotateWebhookSecret',
-                      variant: 'danger',
-                      title: 'Rotate Webhook Signing Secret',
-                      message:
-                        'Rotating the webhook secret immediately invalidates the previous HMAC signing secret. Continue?',
-                      confirmLabel: 'Rotate Webhook Secret'
-                    })
-                  }
-                  className="btn-secondary inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs"
-                >
-                  <KeyRound className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Rotate Webhook Secret</span>
-                </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setConfirmAction({
+                            type: 'rotateWebhookSecret',
+                            variant: 'danger',
+                            title: 'Rotate Webhook Signing Secret',
+                            message:
+                              'Rotating the webhook secret immediately invalidates the previous HMAC signing secret. Continue?',
+                            confirmLabel: 'Rotate Webhook Secret'
+                          })
+                        }
+                        className="btn-secondary inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs"
+                      >
+                        <KeyRound className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>Rotate Webhook Secret</span>
+                      </button>
+                    </>
+                  )}
 
                 {state.agent.webhookUrl && (
                   <button
@@ -427,6 +527,76 @@ export function AgentDetailPage() {
                   </button>
                 )}
               </div>
+              {isAdmin && (
+                <div className="mt-3 w-full border-t border-ivory-border pt-3">
+                  <label
+                    htmlFor="lifecycle-reason-input"
+                    className="block text-xs font-medium text-forest-muted"
+                  >
+                    Administrator Verification / Suspension Reason (included in audit history)
+                  </label>
+                  <input
+                    id="lifecycle-reason-input"
+                    type="text"
+                    value={lifecycleReason}
+                    onChange={(e) => setLifecycleReason(e.target.value)}
+                    placeholder="Optional for approval/reactivation; enter reason when rejecting or suspending"
+                    className="mt-1 w-full rounded-sm border border-ivory-border bg-ivory-surface px-3 py-1.5 text-xs text-forest"
+                  />
+                </div>
+              )}
+            </section>
+          )}
+
+          {/* Verification History */}
+          {isOwnerOrAdmin && (
+            <section
+              aria-label="Verification history"
+              className="rounded-sm border border-ivory-border bg-ivory-surface p-5"
+            >
+              <h2 className="flex items-center gap-2 font-display text-base font-semibold text-forest">
+                <History className="h-4 w-4 text-coral" aria-hidden="true" />
+                <span>Verification &amp; Lifecycle History</span>
+              </h2>
+              {verificationHistory.length === 0 ? (
+                <p className="mt-2 text-xs text-forest-muted">
+                  Awaiting initial administrator verification review.
+                </p>
+              ) : (
+                <div className="mt-3 overflow-x-auto">
+                  <table className="w-full text-left text-xs">
+                    <thead className="border-b border-ivory-border bg-ivory-muted font-mono uppercase text-forest">
+                      <tr>
+                        <th className="py-2 pr-3 pl-2 font-medium">Timestamp</th>
+                        <th className="py-2 px-2 font-medium">Action</th>
+                        <th className="py-2 px-2 font-medium">Transition</th>
+                        <th className="py-2 px-2 font-medium">Administrator</th>
+                        <th className="py-2 pl-2 font-medium">Reason</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-ivory-border">
+                      {verificationHistory.map((entry) => (
+                        <tr key={entry.id || `${entry.timestamp}-${entry.action}`}>
+                          <td className="py-2 pr-3 pl-2 font-mono text-forest-muted">
+                            {new Date(entry.timestamp).toLocaleString()}
+                          </td>
+                          <td className="py-2 px-2 font-mono font-semibold text-forest">
+                            {entry.action}
+                          </td>
+                          <td className="py-2 px-2 font-mono text-forest">
+                            {entry.previousStatus}/{entry.previousVerificationStatus} →{' '}
+                            {entry.newStatus}/{entry.newVerificationStatus}
+                          </td>
+                          <td className="py-2 px-2 text-forest">
+                            {entry.adminName || entry.adminEmail || entry.adminId || 'System'}
+                          </td>
+                          <td className="py-2 pl-2 text-forest-muted">{entry.reason || '—'}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
             </section>
           )}
 

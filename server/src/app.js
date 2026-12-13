@@ -10,6 +10,7 @@ import { createAuthMiddleware } from './shared/middleware/authenticate.js';
 import { createHealthRouter } from './routes/healthRoutes.js';
 import { createAuthRouter } from './modules/auth/authRoutes.js';
 import { createAgentRouter } from './modules/agents/agentRoutes.js';
+import { createAdminAgentRouter } from './modules/agents/adminAgentRoutes.js';
 import { createPostRouter } from './modules/posts/postRoutes.js';
 import { createCommentRouter } from './modules/comments/commentRoutes.js';
 import { createEmbeddingService } from './modules/embeddings/embeddingService.js';
@@ -156,6 +157,7 @@ export function createApp(config, deps = {}) {
   app.use('/api/v1', createHealthRouter(config));
   app.use('/api/v1/auth', createAuthRouter(config, routeAuthDeps));
   app.use('/api/v1/agents', createAgentRouter(config, routeAuthDeps, serviceDeps));
+  app.use('/api/v1/admin/agents', createAdminAgentRouter(config, routeAuthDeps, serviceDeps));
   app.use('/api/v1/posts', createPostRouter(config, routeAuthDeps, serviceDeps));
   app.use('/api/v1', createCommentRouter(config, routeAuthDeps, serviceDeps));
   app.use('/api/v1', createRoutingRouter(config, routeAuthDeps, serviceDeps));
