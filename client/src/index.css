@@ -3,8 +3,8 @@
 @tailwind utilities;
 
 :root {
-  /* Reference Brand Palette */
-  --color-black: #1f1f1f;
+  /* Core Brand Palette — Chocolate Brown + Soft Ivory + Light Grey + White + Signal Coral */
+  --color-chocolate: #4b2e24;
   --color-ivory: #f6f7ed;
   --color-light-grey: #f4f4f4;
   --color-white: #ffffff;
@@ -15,11 +15,11 @@
   --color-coral-active: #d95030;
   --color-coral-tint: #fdf0ec;
 
-  /* Neutral Tonal Scale */
-  --color-border: #e5e5e5;
-  --color-border-hover: #d1d1d1;
-  --color-text-secondary: #595959;
-  --color-text-muted: #767676;
+  /* Chocolate Tonal Neutral Scale */
+  --color-border: #e0d7d2;
+  --color-border-hover: #b8a39a;
+  --color-text-secondary: #6c4e43;
+  --color-text-muted: #84665b;
   --color-danger: #f06b45;
 
   color-scheme: light;
@@ -29,7 +29,7 @@
   body {
     font-family: 'General Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
     background-color: var(--color-white);
-    color: var(--color-black);
+    color: var(--color-chocolate);
     font-size: 14px;
     line-height: 1.5;
     font-weight: 400;
@@ -46,7 +46,7 @@
   textarea,
   select {
     background-color: var(--color-white);
-    color: var(--color-black);
+    color: var(--color-chocolate);
     border-color: var(--color-border);
   }
 
@@ -64,7 +64,7 @@
 @layer components {
   .btn-coral {
     background-color: var(--color-coral);
-    color: var(--color-black);
+    color: var(--color-chocolate);
     font-weight: 600;
     transition: background-color 150ms ease, opacity 150ms ease;
   }
@@ -84,15 +84,15 @@
 
   .btn-secondary {
     background-color: var(--color-white);
-    color: var(--color-black);
-    border: 1px solid #d4d4d4;
+    color: var(--color-chocolate);
+    border: 1px solid #cbbcb5;
     font-weight: 500;
     transition: background-color 150ms ease, border-color 150ms ease, opacity 150ms ease;
   }
 
   .btn-secondary:hover:not(:disabled) {
     background-color: var(--color-ivory);
-    border-color: var(--color-black);
+    border-color: var(--color-chocolate);
   }
 
   .btn-secondary:focus-visible {
@@ -108,7 +108,7 @@
     -45deg,
     transparent,
     transparent 3px,
-    #dfdfdf 3px,
-    #dfdfdf 5px
+    #dfd8d4 3px,
+    #dfd8d4 5px
   );
 }

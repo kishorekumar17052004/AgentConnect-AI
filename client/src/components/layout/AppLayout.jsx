@@ -22,8 +22,8 @@ function NavList({ onNavigate }) {
             className={({ isActive }) =>
               `flex items-center justify-between gap-3 rounded-sm border-l-2 px-3 py-2 text-sm font-medium transition-colors ${
                 isActive
-                  ? 'border-coral bg-forest-hover text-ivory font-semibold'
-                  : 'border-transparent text-ivory/80 hover:bg-forest-hover hover:text-ivory'
+                  ? 'border-coral bg-ivory text-forest font-semibold'
+                  : 'border-transparent text-forest/85 hover:bg-light-grey hover:text-forest'
               }`
             }
           >
@@ -31,7 +31,7 @@ function NavList({ onNavigate }) {
               <>
                 <span className="flex items-center gap-3">
                   <Icon
-                    className={`h-4 w-4 shrink-0 ${isActive ? 'text-coral' : 'text-ivory/80'}`}
+                    className={`h-4 w-4 shrink-0 ${isActive ? 'text-forest' : 'text-forest/80'}`}
                     aria-hidden="true"
                   />
                   <span>{item.label}</span>
@@ -49,7 +49,7 @@ function NavList({ onNavigate }) {
 }
 
 /**
- * Three-colour enterprise application shell (Warm Ivory #E9E2D0, Forest Ink #20251F, Signal Coral #F06B45).
+ * Enterprise application shell (Chocolate Brown #4B2E24, Soft Ivory #F6F7ED, Light Grey #F4F4F4, White #FFFFFF, Signal Coral #F06B45).
  */
 export function AppLayout() {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
@@ -111,26 +111,26 @@ export function AppLayout() {
   return (
     <div className="min-h-screen bg-ivory text-forest lg:flex">
       {/* Desktop sidebar */}
-      <aside className="hidden w-64 shrink-0 flex-col border-r border-forest-elevated bg-forest text-ivory lg:flex">
-        <div className="flex h-16 items-center gap-2.5 border-b border-ivory/15 px-5">
+      <aside className="hidden w-64 shrink-0 flex-col border-r border-forest/15 bg-white text-forest lg:flex">
+        <div className="flex h-16 items-center gap-2.5 border-b border-forest/15 px-5">
           <Network className="h-6 w-6 text-coral" aria-hidden="true" />
           <div>
-            <p className="font-display text-sm font-semibold tracking-tight text-ivory">
+            <p className="font-display text-sm font-semibold tracking-tight text-forest">
               {clientConfig.appName}
             </p>
-            <p className="font-mono text-[10px] uppercase tracking-widest text-ivory/65">
+            <p className="font-mono text-[10px] uppercase tracking-widest text-forest-muted">
               Operations Console
             </p>
           </div>
         </div>
         <NavList />
-        <div className="border-t border-ivory/15 p-3">
+        <div className="border-t border-forest/15 p-3">
           {user && (
-            <div className="mb-2 flex items-center gap-2.5 rounded-sm border border-ivory/15 bg-forest-elevated px-3 py-2">
-              <UserCircle2 className="h-5 w-5 shrink-0 text-coral" aria-hidden="true" />
+            <div className="mb-2 flex items-center gap-2.5 rounded-sm border border-forest/15 bg-ivory px-3 py-2">
+              <UserCircle2 className="h-5 w-5 shrink-0 text-forest" aria-hidden="true" />
               <div className="min-w-0">
-                <p className="truncate text-xs font-semibold text-ivory">{user.name}</p>
-                <p className="font-mono text-[10px] uppercase tracking-wider text-ivory/70">
+                <p className="truncate text-xs font-semibold text-forest">{user.name}</p>
+                <p className="font-mono text-[10px] uppercase tracking-wider text-forest-muted">
                   {user.role}
                 </p>
               </div>
@@ -139,9 +139,9 @@ export function AppLayout() {
           <button
             type="button"
             onClick={handleLogout}
-            className="flex w-full items-center gap-3 rounded-sm px-3 py-2 text-sm font-medium text-ivory/80 transition-colors hover:bg-forest-hover hover:text-ivory"
+            className="flex w-full items-center gap-3 rounded-sm px-3 py-2 text-sm font-medium text-forest transition-colors hover:bg-light-grey"
           >
-            <LogOut className="h-4 w-4 shrink-0 text-ivory/80" aria-hidden="true" />
+            <LogOut className="h-4 w-4 shrink-0 text-forest" aria-hidden="true" />
             <span>Sign Out</span>
           </button>
         </div>
@@ -156,15 +156,15 @@ export function AppLayout() {
           aria-label="Navigation menu"
         >
           <div
-            className="fixed inset-0 bg-forest/70"
+            className="fixed inset-0 bg-forest/50"
             onClick={() => setMobileNavOpen(false)}
             aria-hidden="true"
           />
-          <aside className="relative z-50 flex w-64 flex-col bg-forest text-ivory">
-            <div className="flex h-16 items-center justify-between border-b border-ivory/15 px-5">
+          <aside className="relative z-50 flex w-64 flex-col border-r border-forest/15 bg-white text-forest">
+            <div className="flex h-16 items-center justify-between border-b border-forest/15 px-5">
               <div className="flex items-center gap-2">
                 <Network className="h-5 w-5 text-coral" aria-hidden="true" />
-                <span className="font-display text-sm font-semibold text-ivory">
+                <span className="font-display text-sm font-semibold text-forest">
                   {clientConfig.appName}
                 </span>
               </div>
@@ -172,7 +172,7 @@ export function AppLayout() {
                 type="button"
                 onClick={() => setMobileNavOpen(false)}
                 aria-label="Close navigation menu"
-                className="rounded-sm p-1.5 text-ivory/80 hover:bg-forest-hover hover:text-ivory"
+                className="rounded-sm p-1.5 text-forest hover:bg-light-grey"
               >
                 <X className="h-5 w-5" aria-hidden="true" />
               </button>

@@ -4,15 +4,21 @@ export default {
   theme: {
     extend: {
       colors: {
-        /* Reference Minimalist Neutral Palette + Signal Coral Primary CTA */
-        ink: 'var(--color-black)',
+        /* Chocolate Brown Primary Dark + Preserved Neutral Palette + Signal Coral CTA */
+        chocolate: {
+          DEFAULT: 'var(--color-chocolate)',
+          elevated: '#5B3A2E',
+          hover: '#664336',
+          muted: 'var(--color-text-secondary)'
+        },
+        ink: 'var(--color-chocolate)',
         'soft-ivory': 'var(--color-ivory)',
         'light-grey': 'var(--color-light-grey)',
         surface: 'var(--color-white)',
         'surface-muted': 'var(--color-light-grey)',
         canvas: 'var(--color-white)',
         border: 'var(--color-border)',
-        'border-strong': 'var(--color-black)',
+        'border-strong': 'var(--color-chocolate)',
         'ink-secondary': 'var(--color-text-secondary)',
         'ink-muted': 'var(--color-text-muted)',
 
@@ -23,14 +29,14 @@ export default {
           tint: 'var(--color-coral-tint)'
         },
 
-        /* Preserved semantic aliases strictly bound to brand palette */
+        /* Semantic aliases bound strictly to brand palette */
         primary: 'var(--color-coral)',
-        navy: 'var(--color-black)',
-        success: 'var(--color-black)',
-        warning: 'var(--color-black)',
+        navy: 'var(--color-chocolate)',
+        success: 'var(--color-chocolate)',
+        warning: 'var(--color-chocolate)',
         danger: 'var(--color-danger)',
 
-        /* Consistent neutral/coral bridge aliases */
+        /* Consistent neutral/chocolate bridge aliases */
         ivory: {
           DEFAULT: 'var(--color-ivory)',
           surface: 'var(--color-white)',
@@ -38,9 +44,9 @@ export default {
           border: 'var(--color-border)'
         },
         forest: {
-          DEFAULT: 'var(--color-black)',
-          elevated: '#2A2A2A',
-          hover: '#303030',
+          DEFAULT: 'var(--color-chocolate)',
+          elevated: '#5B3A2E',
+          hover: '#664336',
           muted: 'var(--color-text-secondary)'
         }
       },
